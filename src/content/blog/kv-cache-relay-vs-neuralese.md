@@ -1,21 +1,19 @@
 ---
-title: "I Tested 'Neuralese' to Cut Multi-Agent Token Costs — Here Is What I Actually Measured"
-description: "Measuring KV-cache handoffs vs. text relays (-38.2% tokens, -23.9% cost), why it turned out to be prefix caching rather than neuralese, three subtle traps, and what changes at scale."
+title: "Testing 'Neuralese' for Multi-Agent Token Costs: What I Measured"
+description: "Measuring KV-cache handoffs vs. text relays (-38.2% tokens, -23.9% cost), why it turned out to be prefix caching, three subtle traps, and what changes at scale."
 pubDate: 2026-12-11
-tags: ["AI-Assisted Builds", "Python Tooling"]
+tags: ["AI & Systems", "Python"]
 ---
 
 Multi-agent LLM pipelines usually talk to each other in plain text. A planner reads a problem and writes a sketch; a proposer reads the **exact same problem** plus the planner's sketch and writes an answer. In a *k*-agent chain, the shared prompt gets re-tokenized and **re-prefilled** *k* times.
 
-I set out to test whether handing the upstream agent's attention KV cache (`past_key_values`) straight to the downstream agent — often pitched as "neuralese" — actually cuts token and dollar cost, and whether the cheaper path computes the same answer.
+I set out to test whether handing the upstream agent's attention KV cache (`past_key_values`) straight to the downstream agent — often pitched as "neuralese" — cuts token and dollar cost, and whether the cheaper path computes the same answer.
 
-Before any numbers, the honest conclusion up front:
+Short version up front:
 
-> **What this experiment actually measured is prefix / KV-cache reuse between two calls to the same base model — not learned "neuralese."** Arm B receives the exact same information as Arm A, just without re-reading the shared prompt. Production serving stacks already do this automatically (SGLang RadixAttention, vLLM automatic prefix caching, and discounted cached-input tiers on hosted APIs).
+> **What this experiment measured is prefix / KV-cache reuse between two calls to the same base model — not learned "neuralese."** Arm B receives the exact same information as Arm A, just without re-reading the shared prompt. Production serving stacks already do this automatically (SGLang RadixAttention, vLLM automatic prefix caching, and discounted cached-input tiers on hosted APIs).
 
-Calling that out matters. A lot of AI write-ups dress up standard systems mechanics as a new capability. Even after stripping away the hype, though, running the measurement harness surfaced real numbers, a sneaky benchmark bug, a decoding trap, and clear scaling limits that are worth documenting.
-
-*(Credit note: the measurement harness and its 27 offline unit tests were assembled with AI coding agents under my direction, review, and experimental debugging.)*
+Calling that out matters. A lot of AI write-ups dress up standard systems mechanics as a new capability. Even after stripping away the hype, though, running the measurement harness surfaced concrete numbers, a sneaky benchmark bug, a decoding trap, and clear scaling limits that are worth documenting.
 
 ## The setup (apples-to-apples)
 
@@ -26,7 +24,7 @@ Both arms run the same **planner** pass on a shared context *C* (system instruct
 
 Both arms therefore decode from the **exact same effective context** and terminate under the same chat template.
 
-I ran the harness locally on two intact models — `Qwen2.5-0.5B-Instruct` and `Phi-3-mini-4k-instruct` (3.8B) — across 4 toy theorem prompts and 24 real `miniF2F-lean4` statements (`valid` split, `:= sorry` stripped, <=600 chars). Runs executed on CPU in fp32 because the lab GPU was busy and my 7–8B checkpoints were damaged by an earlier disk-full event; token counts and token-priced dollars are hardware-independent. Pricing uses `$0.15 / Mtok` input, `$0.60 / Mtok` output, and `$0.00 / GB` for in-process KV handoff.
+I ran the harness locally on two intact models — `Qwen2.5-0.5B-Instruct` and `Phi-3-mini-4k-instruct` (3.8B) — across 4 toy theorem prompts and 24 `miniF2F-lean4` statements (`valid` split, `:= sorry` stripped, <=600 chars). Runs executed on CPU in fp32 because the lab GPU was busy and my 7–8B checkpoints were damaged by an earlier disk-full event; token counts and token-priced dollars are hardware-independent. Pricing uses `$0.15 / Mtok` input, `$0.60 / Mtok` output, and `$0.00 / GB` for in-process KV handoff.
 
 ## Measured cost savings
 
@@ -47,7 +45,7 @@ Across both models and prompt sets:
 | `Phi-3-mini-3.8B` | 4 toy | -31.5% | **-11.2%** | 214.7 MB (~53.7 MB/hop) |
 | `Qwen2.5-0.5B` | 24 miniF2F | -38.2% | **-23.9%** | 72.2 MB (~3.0 MB/hop) |
 
-Longer real prompts saved more (`-23.9%` vs. `-15.6%` at 0.5B) because there is more shared context to skip. On Phi-3, the dollar percentage was smaller than the token percentage because the 3.8B model emitted more output tokens, and output tokens cost 4x input tokens on this price sheet.
+Longer prompts saved more (`-23.9%` vs. `-15.6%` at 0.5B) because there is more shared context to skip. On Phi-3, the dollar percentage was smaller than the token percentage because the 3.8B model emitted more output tokens, and output tokens cost 4x input tokens on this price sheet.
 
 ## Three engineering traps that showed up
 
@@ -71,7 +69,7 @@ In-process (`$0 / GB`), reusing KV is pure upside. Across machines, the payload 
 
 It helps to separate **prefix / KV-cache reuse** from **true latent reasoning** (models trained to feed continuous hidden states back as thoughts, such as Meta's Coconut):
 
-| Dimension | KV-cache relay / prefix caching at scale (32B–405B) | True latent reasoning ("real neuralese") at scale |
+| Dimension | KV-cache relay / prefix caching at scale (32B–405B) | True latent reasoning ("neuralese") at scale |
 | --- | --- | --- |
 | **Perplexity** | **Unchanged (Δ ≈ 0).** Exact KV reuse computes the same attention as re-prefill. | Only defined on final discrete answer tokens; latent steps emit no tokens. |
 | **Task accuracy** | **Unchanged** when uncompressed. Never makes a model smarter; aggressive KV quantization/eviction can *hurt* exact-symbol tasks like code or Lean. | **Mixed.** Helps branching/search tasks where continuous superposition beats linear text (e.g., Coconut jumped 77.5% → 97.0% on ProsQA), but still trails discrete CoT on exact math (34.1% vs. 42.9% on GSM8k). |
@@ -88,8 +86,8 @@ If you want to build on this instead of reinventing pieces of it, several strong
 
 ## Limitations and what comes next
 
-- **No task-level pass rate yet:** At 0.5B and 3.8B, neither arm reliably emits compiling Lean 4 proofs, so a verifier pass rate would be ~0/0. Confirming task-level quality parity requires a >=7B model routed through a real Lean header guard and compiler.
+- **No task-level pass rate yet:** At 0.5B and 3.8B, neither arm reliably emits compiling Lean 4 proofs, so a verifier pass rate would be ~0/0. Confirming task-level quality parity requires a >=7B model routed through a Lean header guard and compiler.
 - **Same base model only:** Cross-model KV handoffs require trained projection layers and are a separate problem.
-- **Real neuralese requires training, not caching:** To test whether continuous latent thought actually beats text chain-of-thought on reasoning accuracy, you have to train the model with hidden-state feedback and beat **both** a text-CoT baseline and a learned pause-token compute control on held-out tasks.
+- **Latent reasoning requires training, not caching:** To test whether continuous latent thought beats text chain-of-thought on reasoning accuracy, you have to train the model with hidden-state feedback and beat **both** a text-CoT baseline and a learned pause-token compute control on held-out tasks.
 
-If your multi-agent stack is paying to re-prefill shared context on every hop, turn on prefix caching — it is a real, exact systems win. Just call it prefix caching, watch the cross-node bandwidth break-even, and don't confuse it with a new reasoning language.
+If your multi-agent stack is paying to re-prefill shared context on every hop, turn on prefix caching — it is a solid, exact systems win. Just call it prefix caching, watch the cross-node bandwidth break-even, and don't confuse it with a new reasoning language.

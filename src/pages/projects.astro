@@ -1,34 +1,27 @@
 ---
 import Base from '../layouts/Base.astro';
 import { projects, badgeClass } from '../data/site';
-
-const python = projects.filter((p) => p.category === 'Python Tooling');
-const ai = projects.filter((p) => p.category === 'AI-Assisted Builds');
 ---
 
-<Base title="Projects" description="Hand-written Python security tooling and AI-assisted builds, kept clearly separate.">
+<Base title="Projects" description="Security tools, visualizers, and local AI experiments.">
   <h1>Projects</h1>
   <p class="lede">
-    Two clearly separated groups: tools I wrote by hand in Python, and builds where AI agents assembled the
-    framework and UI layers under my direction and testing.
+    Security tools, visualizers, and local AI experiments. Most source code lives on GitHub.
   </p>
 
-  <h2><span class={`badge ${badgeClass('Python Tooling')}`}>Python Tooling</span> Core Python security tools</h2>
   <div class="grid">
-    {python.map((p) => (
-      <div class="card"><h3>{p.name}</h3><p>{p.summary}</p></div>
+    {projects.map((p) => (
+      <div class="card">
+        <span class={`badge ${badgeClass(p.category)}`}>{p.category}</span>
+        <h3>
+          {p.repo ? (
+            <a href={p.repo} target="_blank" rel="noopener">{p.name}</a>
+          ) : (
+            p.name
+          )}
+        </h3>
+        <p>{p.summary}</p>
+      </div>
     ))}
   </div>
-
-  <h2><span class={`badge ${badgeClass('AI-Assisted Builds')}`}>AI-Assisted Builds</span> Full-stack, agent, and visualizer builds</h2>
-  <div class="grid">
-    {ai.map((p) => (
-      <div class="card"><h3>{p.name}</h3><p>{p.summary}</p></div>
-    ))}
-  </div>
-
-  <p class="note">
-    I bring the security architecture, verification tests, and problem definition. AI coding agents generate the
-    UI and framework code in the second group, and I review, debug, and direct the logic.
-  </p>
 </Base>

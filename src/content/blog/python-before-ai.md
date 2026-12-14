@@ -1,36 +1,31 @@
 ---
-title: "Knowing Python Before AI, and Why I Let Agents Write the Boilerplate Now"
-description: "Years of writing raw-socket Python and pentest automation make me a better reviewer of AI-written code."
+title: "Why Low-Level Python Still Matters When Reviewing AI Code"
+description: "Writing raw-socket scripts makes it much faster to spot subtle bugs in LLM-generated code."
 pubDate: 2026-12-10
-tags: ["Python Tooling", "AI-Assisted Builds"]
+tags: ["Python", "AI & Systems"]
 ---
 
-I learned Python the slow way: by writing security tools with it. Over the years that meant custom web platforms,
-recon automation pipelines, desktop apps, and HTTP request smuggling tools built directly on the standard-library
-`socket` and `ssl` modules, where you assemble every byte of the request yourself.
+I learned Python by building security tools with it: recon automation, web utilities, and HTTP request smuggling
+scripts written directly on `socket` and `ssl`, where you assemble every byte on the wire yourself.
 
-Today I let AI coding agents write most of the day-to-day code and boilerplate. That is a speed decision, not a
-skill gap. What I actually do is **direct the logic, review the output, and debug it**.
+Now I let coding agents write a lot of the glue code, UIs, and experiment harnesses. Having written the low-level
+versions first makes it much easier to read the output and catch quiet bugs before they ship.
 
-## Why the old skills matter more now
+## What low-level experience catches
 
-Agent-written code looks confident whether or not it is right. Having written the low-level version by hand is
-what lets me catch the quiet failures:
+LLM-generated code looks plausible even when it's subtly wrong. Things that jump out quickly when you've
+debugged sockets and protocols by hand:
 
-- **A hallucinated or misremembered API.** If I know what `ssl` is supposed to expose, a made-up argument stands out immediately.
-- **A security check that got "simplified" away.** Certificate verification turned off to make an example run is a classic. I look for it on purpose.
-- **Wrong assumptions about the wire.** In raw-socket work, details like line endings and `Content-Length` versus `Transfer-Encoding` decide whether a test means anything. Agents tend to gloss over them.
-- **Missing timeouts and error handling** that only show up when the target behaves badly.
+- **Hallucinated or outdated APIs.** Knowing what `ssl` or `asyncio` exposes makes a made-up parameter obvious right away.
+- **Quietly disabled security checks.** Turning off TLS certificate verification to make a snippet pass is a classic agent shortcut.
+- **Wrong assumptions about the wire.** In HTTP framing work, details like `\r\n` endings and `Content-Length` vs. `Transfer-Encoding` decide whether a test means anything. High-level libraries and generated code both tend to gloss over them.
+- **Missing timeouts and error handling** that only show up when a remote host stalls or drops mid-frame.
 
-## How I work with agents
+## The workflow
 
-1. I define the problem and the security properties that must hold.
-2. The agent writes the boilerplate, wrappers, and UI.
-3. I write or demand **verification tests** before I trust anything, and I read the diff.
-4. When something is subtle, such as protocol framing or anything touching authentication, I go back to doing it by hand.
+1. Define the problem and the invariants that have to hold.
+2. Let the agent draft the wrappers, tests, and UI.
+3. Read the diff and run verification tests against edge cases.
+4. Write protocol framing, auth, or byte-level parsing by hand whenever precision matters.
 
-## Where I'm explicit about credit
-
-My Python security tooling is hand-written. Frontends, multi-service wrappers, and larger experiments are assembled
-by AI agents under my direction and testing, and I say so on the [projects page](/CharlesMcGowenBlog/projects/). The agents are a
-force multiplier, and the part they can't replace is knowing what correct looks like.
+You can see a mix of those tools and experiments on the [projects](/CharlesMcGowenBlog/projects/) page.

@@ -7,7 +7,7 @@ interface Props {
   description?: string;
 }
 
-const { title, description = 'Charles McGowen: senior web/API penetration tester, Python tooling, and AI-assisted builds.' } = Astro.props;
+const { title, description = 'Notes on web/API security, Python tooling, and local AI systems.' } = Astro.props;
 const path = Astro.url.pathname;
 const nav = [
   { href: withBase('/'), label: 'Home' },
@@ -51,7 +51,7 @@ const canonicalUrl = new URL(path, Astro.site);
     </main>
     <footer class="site">
       <div class="wrap">
-        Static site built with Astro &middot; <a href="https://github.com/CharlesMcGowen">GitHub</a> &middot; Client and employer details are sanitized.
+        Built with Astro &middot; <a href="https://github.com/CharlesMcGowen">GitHub</a> &middot; <a href="https://infosec.exchange/@ChickenPwny">Mastodon</a>
       </div>
     </footer>
   </body>

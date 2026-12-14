@@ -6,50 +6,18 @@ import { projects, badgeClass, withBase } from '../data/site';
 const posts = (await getCollection('blog', (p) => !p.data.draft))
   .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf())
   .slice(0, 3);
-const featured = projects.filter((p) => ['Raw-socket HTTP request smugglers', 'Erika', 'RogueColony / Sabrina', 'Nmap Timing Visualizer'].includes(p.name));
+const featured = projects.filter((p) =>
+  ['Erika', 'Nmap Timing Visualizer', 'Sabrina / OpenRogueColony', 'Cryptographically-Gated LoRA Swarms'].includes(p.name),
+);
 const fmt = (d: Date) => d.toISOString().slice(0, 10);
 ---
 
 <Base title="Home">
-  <h1>Senior Web/API Penetration Tester</h1>
+  <h1>Security, Python, and AI Systems</h1>
   <p class="lede">
-    6+ years of real client and enterprise assessments. I know Python deeply from writing raw-socket tooling and
-    recon automation by hand, and today I drive AI coding agents to move faster and run bigger experiments.
+    Web and API penetration tester. I build small Python security tools, dig into protocols, and run local
+    multi-agent and formal-verification experiments.
   </p>
-  <p>
-    <span class="badge offsec">Offensive Security</span>
-    <span class="badge python">Python Tooling</span>
-    <span class="badge ai">AI-Assisted Builds</span>
-    <span class="badge milestone">Milestones</span>
-  </p>
-
-  <h2>Selected achievements</h2>
-  <ul class="list">
-    <li><strong>L3 Penetration Tester, Walmart</strong></li>
-    <li><strong>Senior Web Application Pentester, Polito Inc.</strong> <span class="meta">4+ years</span></li>
-    <li><strong>Living Archive</strong> <span class="meta">SOC 2 and web/API audits</span></li>
-    <li><strong>Security mentoring, WVU</strong></li>
-    <li><strong>SSC</strong></li>
-  </ul>
-
-  <h2>Offensive roots</h2>
-  <ul class="list">
-    <li><strong>Bug bounties since 2017</strong> <span class="meta">HackerOne and Bugcrowd</span></li>
-    <li><strong>Hack The Box</strong> <span class="meta">Top-500 peak, Level 51 Professional, 33,610+ XP</span></li>
-    <li><strong>Brakesec CTF club</strong> <span class="meta">President</span></li>
-  </ul>
-
-  <h2>Featured projects</h2>
-  <div class="grid">
-    {featured.map((p) => (
-      <div class="card">
-        <span class={`badge ${badgeClass(p.category)}`}>{p.category}</span>
-        <h3>{p.name}</h3>
-        <p>{p.summary}</p>
-      </div>
-    ))}
-  </div>
-  <p><a href={withBase('/projects/')}>All projects &rarr;</a></p>
 
   <h2>Latest posts</h2>
   <ul class="post-list">
@@ -65,4 +33,22 @@ const fmt = (d: Date) => d.toISOString().slice(0, 10);
     ))}
   </ul>
   <p><a href={withBase('/blog/')}>All posts &rarr;</a></p>
+
+  <h2>Featured projects</h2>
+  <div class="grid">
+    {featured.map((p) => (
+      <div class="card">
+        <span class={`badge ${badgeClass(p.category)}`}>{p.category}</span>
+        <h3>
+          {p.repo ? (
+            <a href={p.repo} target="_blank" rel="noopener">{p.name}</a>
+          ) : (
+            p.name
+          )}
+        </h3>
+        <p>{p.summary}</p>
+      </div>
+    ))}
+  </div>
+  <p><a href={withBase('/projects/')}>All projects &rarr;</a></p>
 </Base>
