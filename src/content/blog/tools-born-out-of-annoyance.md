@@ -26,4 +26,4 @@ Some concepts are easier to see than to read in a man page. The
 Nmap's `T0`–`T5` timing templates with sliders for parallelism, probe delays, and scan speed so the tradeoffs
 are obvious at a glance.
 
-Related: [Why Low-Level Python Still Matters When Reviewing AI Code](/CharlesMcGowenBlog/blog/python-before-ai/).
+Related: [Why Low-Level Python Still Matters When Reviewing AI Code](/blog/python-before-ai/).

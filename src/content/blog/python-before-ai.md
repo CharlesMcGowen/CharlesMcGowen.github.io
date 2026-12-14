@@ -28,4 +28,4 @@ debugged sockets and protocols by hand:
 3. Read the diff and run verification tests against edge cases.
 4. Write protocol framing, auth, or byte-level parsing by hand whenever precision matters.
 
-You can see a mix of those tools and experiments on the [projects](/CharlesMcGowenBlog/projects/) page.
+You can see a mix of those tools and experiments on the [projects](/projects/) page.

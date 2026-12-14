@@ -3,7 +3,7 @@ import { readdirSync, readFileSync, statSync, existsSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 
 const DIST = resolve('dist');
-const BASE = '/CharlesMcGowenBlog';
+const BASE = '';
 if (!existsSync(DIST)) {
   console.error('dist/ not found. Run `npm run build` first.');
   process.exit(2);
