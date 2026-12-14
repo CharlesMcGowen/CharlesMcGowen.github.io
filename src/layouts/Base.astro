@@ -15,14 +15,6 @@ const nav = [
   { href: withBase('/blog/'), label: 'Blog' },
   { href: withBase('/about/'), label: 'About' },
 ];
-const orcThemes = [
-  { id: 'guild-camp', label: 'ORC Guild Camp', bg: '#0b2325', accent: '#ffda80' },
-  { id: 'operator-brass', label: 'ORC Operator Brass', bg: '#111821', accent: '#bf8042' },
-  { id: 'obsidian', label: 'ORC Obsidian', bg: '#090f16', accent: '#67ddda' },
-  { id: 'studio', label: 'ORC Studio', bg: '#101420', accent: '#95ecdc' },
-  { id: 'meadow', label: 'ORC Meadow', bg: '#442e59', accent: '#ffc6e9' },
-  { id: 'night', label: 'ORC Night', bg: '#16162c', accent: '#cac4ff' },
-];
 const homeHref = withBase('/');
 const isActive = (href: string) => (href === homeHref ? path === homeHref : path.startsWith(href));
 const fullTitle = title === 'Home' ? 'Charles McGowen' : `${title} | Charles McGowen`;
@@ -30,7 +22,7 @@ const canonicalUrl = new URL(path, Astro.site);
 ---
 
 <!doctype html>
-<html lang="en" data-theme="guild-camp">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -44,40 +36,14 @@ const canonicalUrl = new URL(path, Astro.site);
     <link rel="icon" type="image/svg+xml" href={withBase('/favicon.svg')} />
     <link rel="canonical" href={canonicalUrl} />
     <link rel="sitemap" href={withBase('/sitemap-index.xml')} />
-    <script is:inline>
-      (function () {
-        var valid = ['guild-camp', 'operator-brass', 'obsidian', 'studio', 'meadow', 'night'];
-        var saved = 'guild-camp';
-        try {
-          var v = localStorage.getItem('orc-theme');
-          if (v && valid.indexOf(v) !== -1) saved = v;
-        } catch (e) {}
-        document.documentElement.dataset.theme = saved;
-      })();
-    </script>
   </head>
   <body>
     <header class="site">
       <div class="wrap">
         <a class="brand" href={homeHref}>Charles McGowen</a>
-        <div class="header-right">
-          <nav class="main" aria-label="Main">
-            {nav.map((n) => <a href={n.href} aria-current={isActive(n.href) ? 'page' : undefined}>{n.label}</a>)}
-          </nav>
-          <div class="theme-switcher" role="group" aria-label="ORC color palette">
-            {orcThemes.map((t) => (
-              <button
-                type="button"
-                class="swatch"
-                data-orc-theme={t.id}
-                title={t.label}
-                aria-label={t.label}
-                aria-pressed={t.id === 'guild-camp' ? 'true' : 'false'}
-                style={`background: linear-gradient(135deg, ${t.bg} 45%, ${t.accent} 45%);`}
-              />
-            ))}
-          </div>
-        </div>
+        <nav class="main" aria-label="Main">
+          {nav.map((n) => <a href={n.href} aria-current={isActive(n.href) ? 'page' : undefined}>{n.label}</a>)}
+        </nav>
       </div>
     </header>
     <main>
@@ -88,24 +54,5 @@ const canonicalUrl = new URL(path, Astro.site);
         Built with Astro &middot; <a href="https://github.com/CharlesMcGowen">GitHub</a> &middot; <a href="https://infosec.exchange/@ChickenPwny">Mastodon</a>
       </div>
     </footer>
-    <script is:inline>
-      (function () {
-        var buttons = document.querySelectorAll('[data-orc-theme]');
-        function apply(id) {
-          document.documentElement.dataset.theme = id;
-          try { localStorage.setItem('orc-theme', id); } catch (e) {}
-          buttons.forEach(function (b) {
-            b.setAttribute('aria-pressed', String(b.getAttribute('data-orc-theme') === id));
-          });
-        }
-        apply(document.documentElement.dataset.theme || 'guild-camp');
-        buttons.forEach(function (b) {
-          b.addEventListener('click', function () {
-            var id = b.getAttribute('data-orc-theme');
-            if (id) apply(id);
-          });
-        });
-      })();
-    </script>
   </body>
 </html>
