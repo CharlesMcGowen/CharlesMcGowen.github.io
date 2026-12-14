@@ -29,4 +29,4 @@ the problem, check that the data shown is right, and test it.
 
 Security tooling that has to be exactly right stays hand-written Python. Interface and wrapper layers are where I
 let AI agents do the heavy lifting, with me directing and testing. More on that split in
-[Knowing Python Before AI](/blog/python-before-ai/).
+[Knowing Python Before AI](/CharlesMcGowenBlog/blog/python-before-ai/).
