@@ -3,7 +3,7 @@ import { readdirSync, readFileSync, statSync, existsSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 
 const DIST = resolve('dist');
-const BASE = '/CharlesMcGowen';
+const BASE = '';
 if (!existsSync(DIST)) {
   console.error('dist/ not found. Run `npm run build` first.');
   process.exit(2);
@@ -26,7 +26,9 @@ function resolves(target) {
   if (!clean) return true;
   let rel;
   if (clean.startsWith('/')) {
-    if (clean === BASE) {
+    if (!BASE) {
+      rel = clean;
+    } else if (clean === BASE) {
       rel = '/';
     } else if (clean.startsWith(`${BASE}/`)) {
       rel = clean.slice(BASE.length);

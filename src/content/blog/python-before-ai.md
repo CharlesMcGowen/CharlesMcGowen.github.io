@@ -32,5 +32,5 @@ what lets me catch the quiet failures:
 ## Where I'm explicit about credit
 
 My Python security tooling is hand-written. Frontends, multi-service wrappers, and larger experiments are assembled
-by AI agents under my direction and testing, and I say so on the [projects page](/CharlesMcGowen/projects/). The agents are a
+by AI agents under my direction and testing, and I say so on the [projects page](/projects/). The agents are a
 force multiplier, and the part they can't replace is knowing what correct looks like.

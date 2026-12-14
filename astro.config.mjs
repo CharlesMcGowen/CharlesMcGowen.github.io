@@ -1,11 +1,10 @@
 import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 
-// Project Pages site for CharlesMcGowen/CharlesMcGowen:
-// served at https://CharlesMcGowen.github.io/CharlesMcGowen/
+// User Pages site for CharlesMcGowen/CharlesMcGowen.github.io:
+// served at https://charlesmcgowen.github.io/
 export default defineConfig({
-  site: 'https://CharlesMcGowen.github.io',
-  base: '/CharlesMcGowen',
+  site: 'https://charlesmcgowen.github.io',
   output: 'static',
   trailingSlash: 'always',
   integrations: [sitemap()],
