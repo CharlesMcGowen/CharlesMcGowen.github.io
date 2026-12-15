@@ -18,6 +18,253 @@ This note records what we have formally proved in Lean 4, what an exhaustive cen
 
 > *Local research record · 14–15 December 2026 · No mathematical priority claim.*
 
+## Interactive explorer: test any pair of rings
+
+Enter two equal-length strings of `0`, `1`, and `2` (length `3` to `16`), or click a preset below. Position `0` sits at the top and runs clockwise.
+
+<div id="ring-lab">
+  <div class="rl-grid">
+    <label class="rl-col">
+      <span>Start ring</span>
+      <input id="rl-x" type="text" value="100100" maxlength="16" spellcheck="false" autocomplete="off" aria-label="Start ring" />
+      <svg id="rl-svg-x" class="rl-svg" viewBox="0 0 200 200" aria-hidden="true"></svg>
+    </label>
+    <label class="rl-col">
+      <span>Target ring</span>
+      <input id="rl-y" type="text" value="011000" maxlength="16" spellcheck="false" autocomplete="off" aria-label="Target ring" />
+      <svg id="rl-svg-y" class="rl-svg" viewBox="0 0 200 200" aria-hidden="true"></svg>
+    </label>
+  </div>
+  <div class="rl-actions">
+    <button type="button" id="rl-check" class="rl-primary">Check path</button>
+    <button type="button" id="rl-preset-lean">Lean obstruction (n=6)</button>
+    <button type="button" id="rl-preset-good">Reachable pair (3 steps)</button>
+    <button type="button" id="rl-preset-height">Height collision (n=7)</button>
+  </div>
+  <div id="rl-out" class="rl-verdict" aria-live="polite"></div>
+</div>
+
+<style>
+  #ring-lab {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.1rem 1.2rem;
+    margin: 1.2rem 0 1.8rem;
+  }
+  #ring-lab .rl-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+  }
+  #ring-lab .rl-col {
+    display: flex;
+    flex-direction: column;
+    gap: .4rem;
+    font-size: .9rem;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  #ring-lab input {
+    width: 100%;
+    background: var(--bg-elev);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: .45rem .65rem;
+    font: 600 1rem/1.3 ui-monospace, SFMono-Regular, Consolas, monospace;
+    letter-spacing: 2px;
+  }
+  #ring-lab input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  #ring-lab .rl-svg { display: block; width: 100%; max-height: 190px; margin: .25rem auto 0; }
+  #ring-lab .rl-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .8rem; }
+  #ring-lab button {
+    font: 600 .86rem/1.2 system-ui, sans-serif;
+    padding: .45rem .8rem;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: var(--bg-elev);
+    color: var(--text);
+    cursor: pointer;
+  }
+  #ring-lab button:hover { border-color: var(--brass); background: var(--bg-card-hover); }
+  #ring-lab button.rl-primary {
+    background: var(--accent);
+    color: var(--accent-fg);
+    border-color: var(--accent);
+  }
+  #ring-lab button.rl-primary:hover { filter: brightness(1.06); }
+  #ring-lab .rl-verdict {
+    margin-top: .9rem;
+    padding: .75rem .95rem;
+    background: var(--bg-elev);
+    border-left: 3px solid var(--brass);
+    border-radius: 0 7px 7px 0;
+    font-size: .92rem;
+    color: var(--muted);
+  }
+  #ring-lab .rl-verdict strong { color: var(--text); }
+  #ring-lab .rl-path {
+    margin-top: .45rem;
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: .84rem;
+    color: var(--link);
+    word-break: break-word;
+  }
+  @media (max-width: 560px) {
+    #ring-lab .rl-grid { grid-template-columns: 1fr; }
+  }
+</style>
+
+<script>
+  (() => {
+    const xEl = document.getElementById('rl-x');
+    const yEl = document.getElementById('rl-y');
+    const svgX = document.getElementById('rl-svg-x');
+    const svgY = document.getElementById('rl-svg-y');
+    const outEl = document.getElementById('rl-out');
+    if (!xEl || !yEl || !svgX || !svgY || !outEl) return;
+
+    const parse = (s) => {
+      const t = s.trim();
+      if (t.length < 3 || t.length > 16 || /[^012]/.test(t)) return null;
+      return Array.from(t, Number);
+    };
+
+    const basic = (a) => {
+      let sum = 0, mom = 0;
+      for (let i = 0; i < a.length; i++) { sum += a[i]; mom += i * a[i]; }
+      return [sum, mom % a.length];
+    };
+
+    const profile = (a) => {
+      const h = [0];
+      for (const c of a) h.push(h[h.length - 1] + c - 1);
+      const k = Math.abs(h.pop());
+      if (k === 0) {
+        const m = Math.min(...h);
+        return h.map((v) => v - m).sort((p, q) => p - q).join(',');
+      }
+      const cnt = new Array(k).fill(0);
+      for (const v of h) cnt[((v % k) + k) % k]++;
+      let best = null;
+      for (let j = 0; j < k; j++) {
+        const rot = [];
+        for (let i = 0; i < k; i++) rot.push(cnt[(j + i) % k]);
+        const key = rot.join(',');
+        if (best === null || key < best) best = key;
+      }
+      return `mod${k}:[${best}]`;
+    };
+
+    const drawRing = (svg, raw) => {
+      const a = parse(raw);
+      if (!a) {
+        svg.innerHTML = '<text x="100" y="104" text-anchor="middle" fill="#ffada1" font-size="12">Use 3–16 digits (0, 1, 2)</text>';
+        return;
+      }
+      const n = a.length, cx = 100, cy = 100, r = 68;
+      const parts = [`<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#496766" stroke-width="2" />`];
+      for (let i = 0; i < n; i++) {
+        const ang = -Math.PI / 2 + (2 * Math.PI * i) / n;
+        const x = cx + r * Math.cos(ang);
+        const y = cy + r * Math.sin(ang);
+        const lx = cx + (r + 20) * Math.cos(ang);
+        const ly = cy + (r + 20) * Math.sin(ang) + 4;
+        const fill = a[i] === 0 ? '#07181a' : a[i] === 1 ? '#143738' : '#49371f';
+        const stroke = a[i] === 2 ? '#ffda80' : '#80f2db';
+        parts.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="12" fill="${fill}" stroke="${stroke}" stroke-width="2" />`);
+        if (a[i] === 1) {
+          parts.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4" fill="#80f2db" />`);
+        } else if (a[i] === 2) {
+          parts.push(`<circle cx="${(x - 4).toFixed(1)}" cy="${y.toFixed(1)}" r="3.4" fill="#ffda80" />`);
+          parts.push(`<circle cx="${(x + 4).toFixed(1)}" cy="${y.toFixed(1)}" r="3.4" fill="#ffda80" />`);
+        }
+        parts.push(`<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle" fill="#cedecf" font-size="10">${i}</text>`);
+      }
+      svg.innerHTML = parts.join('');
+    };
+
+    const moves = (s) => {
+      const n = s.length;
+      const a = Array.from(s, Number);
+      const res = [];
+      for (let i = 0; i < n; i++) {
+        const l = (i - 1 + n) % n, r = (i + 1) % n;
+        for (const d of [1, -1]) {
+          if (a[i] - 2 * d >= 0 && a[i] - 2 * d <= 2 && a[l] + d >= 0 && a[l] + d <= 2 && a[r] + d >= 0 && a[r] + d <= 2) {
+            const b = a.slice();
+            b[l] += d; b[i] -= 2 * d; b[r] += d;
+            res.push(b.join(''));
+          }
+        }
+      }
+      return res;
+    };
+
+    const runCheck = () => {
+      const xs = xEl.value.trim(), ys = yEl.value.trim();
+      drawRing(svgX, xs);
+      drawRing(svgY, ys);
+      const x = parse(xs), y = parse(ys);
+      if (!x || !y) {
+        outEl.innerHTML = '<strong>Invalid input:</strong> enter 3 to 16 digits using only <code>0</code>, <code>1</code>, and <code>2</code>.';
+        return;
+      }
+      if (x.length !== y.length) {
+        outEl.innerHTML = '<strong>Length mismatch:</strong> both rings must have the same number of sites.';
+        return;
+      }
+      const bx = basic(x), by = basic(y);
+      const px = profile(x), py = profile(y);
+      const invLine = `Total/moment: <code>(${bx[0]}, ${bx[1]})</code> vs <code>(${by[0]}, ${by[1]})</code> · Height profile: <code>${px === py ? 'match' : 'differ'}</code>`;
+
+      if (bx[0] !== by[0] || bx[1] !== by[1]) {
+        outEl.innerHTML = `<strong>Unreachable</strong> — total chip count or circular moment differs.<br>${invLine}`;
+        return;
+      }
+      if (px !== py) {
+        outEl.innerHTML = `<strong>Unreachable</strong> — prefix-height profiles differ (blocked before search).<br>${invLine}`;
+        return;
+      }
+
+      const LIMIT = 50000;
+      const q = [xs];
+      const prev = new Map([[xs, null]]);
+      for (let head = 0; head < q.length; head++) {
+        const cur = q[head];
+        if (cur === ys) {
+          const path = [];
+          for (let z = cur; z !== null; z = prev.get(z)) path.push(z);
+          path.reverse();
+          outEl.innerHTML = `<strong>Reachable in ${path.length - 1} move${path.length - 1 === 1 ? '' : 's'}</strong> (visited ${prev.size} state${prev.size === 1 ? '' : 's'}).<br>${invLine}<div class="rl-path">${path.join(' → ')}</div>`;
+          return;
+        }
+        if (prev.size >= LIMIT) {
+          outEl.innerHTML = `<strong>Unresolved</strong> — reached client search limit (${LIMIT.toLocaleString()} states).<br>${invLine}`;
+          return;
+        }
+        for (const nxt of moves(cur)) {
+          if (!prev.has(nxt)) {
+            prev.set(nxt, cur);
+            q.push(nxt);
+          }
+        }
+      }
+      outEl.innerHTML = `<strong>Unreachable</strong> — exhausted the entire connected component of size <strong>${prev.size}</strong>${prev.size === 1 ? ' (start state is frozen)' : ''}.<br>${invLine}`;
+    };
+
+    const setPair = (a, b) => { xEl.value = a; yEl.value = b; runCheck(); };
+    xEl.addEventListener('input', () => drawRing(svgX, xEl.value));
+    yEl.addEventListener('input', () => drawRing(svgY, yEl.value));
+    document.getElementById('rl-check')?.addEventListener('click', runCheck);
+    document.getElementById('rl-preset-lean')?.addEventListener('click', () => setPair('100100', '011000'));
+    document.getElementById('rl-preset-good')?.addEventListener('click', () => setPair('202000', '101101'));
+    document.getElementById('rl-preset-height')?.addEventListener('click', () => setPair('0220000', '2002000'));
+    runCheck();
+  })();
+</script>
+
 ## 1. Two conserved quantities fall short (Lean 4)
 
 Every legal move preserves two obvious invariants:
