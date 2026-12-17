@@ -64,13 +64,6 @@ export const projects: Project[] = [
     repo: 'https://github.com/CharlesMcGowen/Sabrina-Console',
   },
   {
-    name: 'Cryptographically-Gated LoRA Swarms',
-    category: 'AI & Systems',
-    summary:
-      'Lean 4 header-guard verification and norm-calibrated DARE-TIES LoRA task-arithmetic experiments.',
-    repo: 'https://github.com/CharlesMcGowen/Cryptographically-Gated-Task-Arithmetic-for-Mathematical-LoRA-Swarms',
-  },
-  {
     name: 'Safe Agentic Security Benchmarking',
     category: 'AI & Systems',
     summary:

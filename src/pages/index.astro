@@ -7,7 +7,7 @@ const posts = (await getCollection('blog', (p) => !p.data.draft))
   .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf())
   .slice(0, 3);
 const featured = projects.filter((p) =>
-  ['Erika', 'Nmap Timing Visualizer', 'Sabrina / OpenRogueColony', 'Cryptographically-Gated LoRA Swarms'].includes(p.name),
+  ['Erika', 'Nmap Timing Visualizer', 'Sabrina / OpenRogueColony'].includes(p.name),
 );
 const fmt = (d: Date) => d.toISOString().slice(0, 10);
 ---
