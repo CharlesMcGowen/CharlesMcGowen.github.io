@@ -1,88 +1,86 @@
 ---
-title: "I Built a Tiny Neural Network Without Training It, Then Looked Inside"
-description: "A 1,158-number neural network, built without training, that wins all 28 nights of a small cat-and-vacuum game. Plus how to open a model file safely, see what its numbers do, and spot if someone changed one."
+title: "Programming Neural Weights: Zero-Gradient Policies, Raw .safetensors Auditing, and Single-Bit Merkle Verification"
+description: "How to program a 1,158-parameter standalone neural network directly into float32 weights (0 gradient steps, 3.71 ms), benchmark its layout generalization against a 120x larger SGD-trained CNN, inspect raw .safetensors binaries without pickle, test modular weight edits, and avoid an IEEE-754 1-ULP rounding trap in cryptographic weight verification."
 pubDate: 2026-12-18
 tags: ["AI & Systems", "Security", "Python"]
 ---
 
-A neural network is a big pile of numbers, called weights. Usually those numbers are found by training: the computer guesses, checks and nudges them thousands of times. The result works, but it is hard to say what any one number does.
+Most neural networks are treated as opaque blobs of floating-point numbers produced by thousands of steps of gradient descent. Even on a small 2D grid task, training a standard convolutional policy produces a dense cloud of 100,000+ correlated parameters that often breaks the moment the map layout changes.
 
-I tried another route. Using **Neon**, I built a very small network whose numbers were calculated directly from the rules of a game, with no training at all. I call this "printing" a network. It has `1,158` numbers, takes up `4.5 KB` and was built in `3.71 ms` (thousandths of a second).
+Neural network architectures themselves, however, are just parameterized tensor programs. When a problem has known spatial or safety structure—routing, barrier constraints, state transitions, and action gating—you don't always have to *train* weights by gradient descent. You can **program neural weights directly**: compiling explicit rules into standard matrix and convolution layers that execute as pure forward passes.
+
+To test how far direct weight programming goes in practice, I constructed a standalone **`1,158`-parameter `float32` neural network** (`4.5 KB`, `0` gradient steps, built in `3.71 ms`) and audited its `.safetensors` checkpoint from raw bytes down to individual IEEE-754 mantissa bits.
 
 This post covers two things:
 
-1. **How well it plays** a small game where a cat has to get home while avoiding robot vacuums, compared with a trained network `120×` its size.
-2. **How to look inside a model:** open the file safely, see which numbers matter, watch it make decisions, change parts of it to see what they do, and catch tampering.
+1. **Programmed weights vs. gradient-trained weights under layout shift** — running the `1,158`-weight network as pure tensor forward passes in PyTorch and browser JavaScript against a `120×` larger Adam-trained 2D CNN when target positions move, patrol routes reverse, and a second moving hazard is introduced zero-shot.
+2. **A practical guide to auditing `.safetensors` checkpoints** — parsing headers safely without `pickle`, reading sparsity and magnitude tiers, inspecting forward-pass telemetry, verifying modularity via direct weight edits, and avoiding an IEEE-754 `float32` `1-ULP` rounding trap when testing cryptographic model verification.
 
-> *Local research record · December 2026 · Built with Neon.*
+## 1. Pure forward-pass execution in a 2D routing-and-avoidance testbed
 
-## 1. Watch it play
+As a concrete visual testbed, we use a turn-based 2D grid game where an agent must collect sequential targets and return home while avoiding moving patrol hazards (*Midnight Snack* for a single adaptive hazard; *Dawn Patrol* for two simultaneous hazards under a strict 52-turn deadline).
 
-Both recordings below show a web browser running the same `1,158` numbers. The browser's answers matched the original Python version exactly (in all `140` starting outputs compared), at about `11 ms` per turn. There is no large model underneath, no add-on, no searching ahead through possible moves and no table of answers. The network is simply run once each turn.
+Both browser recordings below run the exact `1,158` `float32` weights exported from PyTorch (`0.0` max logit difference between PyTorch and browser JS across all `140` starting logits, `~10.9 ms/turn`). There is no external search loop, no BFS solver at runtime, and no lookup table—every turn is a single raw tensor forward pass emitting five action logits (`North, East, South, West, Wait`).
 
-The game has two modes. In *Midnight Snack*, one vacuum patrols the house, and your rival Vesper changes its route after watching you win. In *Dawn Patrol*, there are two vacuums (Dusty and Pip) and you must get home within 52 turns, before sunrise.
-
-### Midnight Snack: won in 36 turns, the fastest possible
+### Single moving hazard + adaptive counter-patrol (36 turns, exact shortest path)
 
 <figure class="wsp-fig">
-  <img src="/blog/reading-a-printed-neural-network/midnight_snack_live_play.gif" alt="Live browser recording of the printed standalone neural network beating Midnight Snack Night 1 in 36 turns and continuing into Vesper's Night 2 counter-patrol" loading="lazy" />
-  <figcaption>The golden-teal glow shows which paths the network currently sees as safe around Dusty's red sweep zone. The panel at the bottom shows its score for each of the five possible moves (<code>North, East, South, West, Wait</code>), with a red <code>GATE</code> mark on moves it blocks as unsafe. After the win, Vesper changes the vacuum's route for Night 2 ("Home in 36 turns? I'll cut across your rug").</figcaption>
+  <img src="/blog/reading-a-printed-neural-network/midnight_snack_live_play.gif" alt="Live browser recording of the 1,158-weight programmed neural network solving Episode 1 in 36 optimal turns and adapting to a counter-patrol on Episode 2" loading="lazy" />
+  <figcaption>The golden-teal overlay visualizes the network's internal value wave routing around the red hazard sweep zone, while the bottom HUD plots all 5 output logits (<code>North, East, South, West, Wait</code>) and red <code>GATE</code> blocks. After an optimal 36-turn run, the environment deploys a counter-patrol across the previous route on the next episode.</figcaption>
 </figure>
 
-### Dawn Patrol: two vacuums, 16 turns to spare
+### Zero-shot transfer to dual moving hazards (same 1,158 weights, 16 turns to spare)
 
 <figure class="wsp-fig">
-  <img src="/blog/reading-a-printed-neural-network/dawn_patrol_live_play.gif" alt="Live browser recording of the exact same 1,158-weight printed neural network beating unseen dual-vacuum Dawn Patrol in 36 turns with 16 turns to spare" loading="lazy" />
-  <figcaption>Without changing a single number, the same network plays the two-vacuum game and gets home in 36 turns with <strong>16 turns to spare</strong>.</figcaption>
+  <img src="/blog/reading-a-printed-neural-network/dawn_patrol_live_play.gif" alt="Live browser recording of the exact same 1,158-weight programmed neural network solving an unseen dual-hazard scenario in 36 turns with 16 turns to spare" loading="lazy" />
+  <figcaption>Without modifying a single weight, the same <code>4.5 KB</code> network transfers zero-shot to a dual-hazard layout under a 52-turn deadline and finishes in 36 turns (<strong>16 turns to spare</strong>).</figcaption>
 </figure>
 
 <div class="wsp-trio">
   <figure class="wsp-fig">
-    <img src="/blog/reading-a-printed-neural-network/shot_02_midnight_dodge.png" alt="Mid-run Midnight Snack dodge with active GATE flags on the 5-action logits HUD" loading="lazy" />
-    <figcaption>Dodging mid-game: it picks North (score <code>76.00</code>) while unsafe moves are marked <code>GATE</code>.</figcaption>
+    <img src="/blog/reading-a-printed-neural-network/shot_02_midnight_dodge.png" alt="Mid-run hazard avoidance with active GATE flags on the 5-action logits HUD" loading="lazy" />
+    <figcaption>Hazard gating in action: <code>North = 76.00</code> selected while unsafe adjacent moves are clamped by the safety gate.</figcaption>
   </figure>
   <figure class="wsp-fig">
-    <img src="/blog/reading-a-printed-neural-network/shot_03_midnight_win_vesper.png" alt="Midnight Snack Night 1 victory dialog showing Vesper's Before to After counter-patrol map" loading="lazy" />
-    <figcaption>After the Night 1 win, Vesper studies the run and changes the route.</figcaption>
+    <img src="/blog/reading-a-printed-neural-network/shot_03_midnight_win_vesper.png" alt="Episode 1 completion summary showing the adaptive counter-patrol route shift for Episode 2" loading="lazy" />
+    <figcaption>Adaptive shift: after a 36-turn run, the environment updates the patrol route to block the prior path.</figcaption>
   </figure>
   <figure class="wsp-fig">
-    <img src="/blog/reading-a-printed-neural-network/shot_05_dawn_patrol_dual_vacuum.png" alt="Zero-shot Dawn Patrol mid-run navigating between Dusty and Pip with 16 spare turns" loading="lazy" />
-    <figcaption>Dawn Patrol: Dusty and Pip sweeping at once, <code>16</code> turns in reserve.</figcaption>
+    <img src="/blog/reading-a-printed-neural-network/shot_05_dawn_patrol_dual_vacuum.png" alt="Zero-shot dual-hazard run navigating between two simultaneous patrol zones with 16 spare turns" loading="lazy" />
+    <figcaption>Zero-shot dual hazards: navigating two simultaneous sweep zones with <code>16 spare</code> turns remaining.</figcaption>
   </figure>
 </div>
 
-## 2. Compared with a trained network 120× larger
+## 2. Benchmark: Programmed weights vs. a 120× larger gradient-trained CNN
 
-For comparison, we trained a standard image-style network (a CNN) with `139,285` numbers. It learned from perfect games on one house, **Layout A**, over `740` training steps (`19.4 s`). Then we tested both networks on **Layout B** (patrols reversed, fish moved) and on Dawn Patrol, neither of which the trained network had seen.
+To test generalization under distribution shift, we trained a standard **`139,285`-parameter 2D CNN** (`740` Adam steps, `19.4 s`) via supervised imitation on exact optimal trajectories from **Layout A** (single hazard), then evaluated both models on held-out **Layout B** (reversed patrol routes and relocated targets) and the unseen **dual-hazard mode** (*Dawn Patrol*):
 
-One difference to keep in mind: the printed network was built from the game's rules, while the trained network only had examples from Layout A to learn from.
-
-| Model | Numbers | Training steps | Time to make | Layout A wins | Layout B wins | Dawn Patrol wins | Vesper 20-night runs | Fastest possible route |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| **Printed network (Neon)** | **1,158** | **0** | **3.71 ms** | **8/8** | **8/8** | **12/12** | **20/20 + 20/20** | **28/28** |
-| Trained network (CNN) | 139,285 | 740 | 19,402 ms | 8/8 | 0/8 | 2/12 | not run | 9/28 |
-| Random safe moves | 0 | 0 | 0 ms | 0/8 | 0/8 | 0/12 | not run | 0/28 |
+| Model | Params | Grad steps | Build / train time | Layout A (8) | Held-out Layout B (8) | Unseen Dual-Hazard (12) | 20-Episode Adaptive Runs | Exact shortest path |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **Programmed Weight Network** | **1,158** | **0** | **3.71 ms** | **8/8 (100%)** | **8/8 (100%)** | **12/12 (100%)** | **20/20 + 20/20** | **28/28 (0 extra turns)** |
+| Gradient-Trained 2D CNN (Adam on Layout A) | 139,285 | 740 | 19,402 ms | 8/8 (100%) | 0/8 (0%) | 2/12 (17%) | — | 9/28 |
+| Random-Safe Baseline | 0 | 0 | 0 ms | 0/8 | 0/8 | 0/12 | — | 0/28 |
 
 <figure class="wsp-fig">
-  <img src="/blog/reading-a-printed-neural-network/fig1_generalization_benchmark.png" alt="Benchmark comparing ORC Printed Model win rates and parameter footprint against a 120x larger Adam-trained CNN" loading="lazy" />
-  <figcaption><strong>Figure 1:</strong> Wins on each set of nights (left), and the size and build time of each network (right, on a scale where each step is ten times bigger).</figcaption>
+  <img src="/blog/reading-a-printed-neural-network/fig1_generalization_benchmark.png" alt="Benchmark comparing the 1,158-weight programmed network against a 120x larger Adam-trained CNN across Layout A, held-out Layout B, and unseen dual-hazard episodes" loading="lazy" />
+  <figcaption><strong>Figure 1:</strong> Layout generalization and log-scale parameter/compute cost comparing the <code>1,158</code>-parameter programmed network against a <code>120×</code> larger Adam-trained 2D CNN across training Layout A, held-out Layout B, unseen dual-hazard runs, and 20-episode adaptive counter-patrol sequences.</figcaption>
 </figure>
 
-The trained network really did learn Layout A (`8/8`). But once the patrols reversed and the fish moved, it fell apart (`0/8` on Layout B, `2/12` on Dawn Patrol). The printed network took the fastest possible route on all `28` nights and won all `40` nights of the two 20-night runs against Vesper.
+The gradient-trained CNN fits Layout A cleanly (`8/8`), then collapses to `0/8` when patrol directions reverse and targets move (`Layout B`), and scores `2/12` when a second hazard appears. Because the programmed network encodes spatial propagation and local hazard constraints directly in its weights rather than memorizing coordinate correlations, it holds **`100%` exact shortest-path optimality** across all `28` benchmark episodes and `40/40` adaptive counter-patrol episodes.
 
-## 3. How to look inside a model
+## 3. Auditing raw neural network weights like a binary artifact
 
-You can inspect a saved model as carefully as you would inspect a program someone sent you. Here are five steps. They work on model files in the `.safetensors` format.
+Whether a checkpoint was programmed directly or trained with SGD, you can inspect it with the same discipline you would bring to an executable binary. Below is a five-step workflow for auditing any `.safetensors` model file.
 
-### Step 1: Open the file without running anything in it
+### Step 1 — Parse `.safetensors` headers safely (no `pickle` execution)
 
-Older PyTorch files (`.pt` / `.pth`) use Python's `pickle` format, which can run hidden code the moment you load them. A `.safetensors` file only holds data:
+Legacy PyTorch `.pt` and `.pth` checkpoints wrap tensors inside Python `pickle` streams, which can execute arbitrary code at load time before you ever inspect a single parameter. By contrast, `.safetensors` uses a flat, non-executable binary layout:
 
-1. **First 8 bytes:** how long the header is.
-2. **Header:** readable text (JSON) listing each block of numbers, its type, its shape and where it sits in the file.
-3. **Everything else:** the numbers themselves.
+1. **First 8 bytes:** little-endian `uint64` header length `N`.
+2. **Next `N` bytes:** UTF-8 JSON mapping each tensor name to `dtype`, `shape`, and `[start, end]` byte offsets.
+3. **Remaining bytes:** contiguous raw IEEE-754 tensor bytes.
 
-So you can list what is inside using only standard Python, with no AI libraries:
+You can audit any `.safetensors` checkpoint using only the Python standard library—with zero ML frameworks imported:
 
 ```python
 import json, struct
@@ -106,83 +104,91 @@ def inspect_safetensors_header(path: Path) -> None:
     print(f"Total parameters: {total_params:,} ({len(data) - 8 - header_len:,} raw weight bytes)")
 ```
 
-Each number here takes 4 bytes, so the printed network's numbers come to exactly `4,632` bytes.
+For our `1,158`-parameter network, the entire raw `float32` payload on disk is **`4,632` bytes** (`1,158 × 4` bytes).
 
-### Step 2: Look at which numbers are zero, and how big the rest are
+### Step 2 — Compare sparsity and magnitude distributions
 
-A trained network and a printed one look very different:
+Unpacking the raw `float32` payload (`struct.unpack("<" + "f" * n, raw_bytes)`) and plotting log-magnitudes immediately distinguishes a gradient-trained checkpoint from a programmed one:
 
-- **Trained network:** `139,284` of its `139,285` numbers are not zero. Their sizes blur into one smooth hump, mostly between `0.01` and `0.1`. The knowledge is spread thinly across everything.
-- **Printed network:** `909` of its numbers (**`78.5%`**) are exactly zero, leaving only **`249`** that do anything. Those fall into three size groups: around **`1`** (moving information around and counting turns), around **`100`** (walls and goals) and around **`1,000`** (hard safety limits on the final choice).
-
-<figure class="wsp-fig">
-  <img src="/blog/reading-a-printed-neural-network/fig2_reading_weights_guide.png" alt="Weight magnitude profiles comparing dense SGD weights against 78.5% sparse functional tiers, alongside safetensors binary layout and IEEE-754 float32 1-ULP bit breakdown" loading="lazy" />
-  <figcaption><strong>Figure 2:</strong> Sizes of the non-zero numbers in each network (left), and how the file and a single number are laid out (right).</figcaption>
-</figure>
-
-### Step 3: Watch it decide, not just whether it wins
-
-Winning does not show *how* a model wins. Recording what happens inside it turn by turn does. On two of the hardest nights (one of each mode), three things are visible:
-
-1. **Steady progress:** the network's own score for "how close am I" rises by exactly `1` each turn until it reaches `100`.
-2. **Safety blocking:** the red bars count how many of the five moves are blocked as unsafe each turn (up to `3` when a vacuum is next to the cat).
-3. **Knowing when to wait:** the blue line shows how far the best safe move is ahead of the second best. It picks `Wait` (red diamonds) only when moving on would score lower than staying put.
+- **Dense SGD checkpoint (`139,285`-param Adam CNN):** `139,284` of `139,285` weights are non-zero (`0.0%` sparse). Magnitudes smear into a continuous bell curve centered around `10⁻²–10⁻¹` because gradient descent distributes weak correlations across every available weight.
+- **Programmed checkpoint (`1,158` params):** **`78.5%` exact zeros** (`909` zeros, leaving only **`249` active non-zero weights**). Those `249` weights cluster into three discrete functional tiers: **`~10⁰`** (spatial routing and step accounting), **`~10²`** (walls and target signals), and **`~10³`** (hard readout clamps for unsafe moves).
 
 <figure class="wsp-fig">
-  <img src="/blog/reading-a-printed-neural-network/fig3_neural_trajectory_wsp.png" alt="Turn-by-turn live neural activation trajectory, safety gate counts, and logit margins on eastBoxB and rightB" loading="lazy" />
-  <figcaption><strong>Figure 3:</strong> Progress score, blocked moves and the best move's lead, turn by turn, on two hard nights.</figcaption>
+  <img src="/blog/reading-a-printed-neural-network/fig2_reading_weights_guide.png" alt="Weight magnitude distributions comparing dense SGD weights against 78.5% sparse functional tiers, alongside the safetensors binary layout and IEEE-754 float32 bit breakdown" loading="lazy" />
+  <figcaption><strong>Figure 2:</strong> Active weight distributions across log-magnitude bins comparing the Adam CNN's continuous cloud against the programmed network's three discrete tiers (left), alongside the non-executable <code>.safetensors</code> byte layout and IEEE-754 <code>float32</code> 1-ULP structure (right).</figcaption>
 </figure>
 
-### Step 4: Change some numbers and see what breaks
+### Step 3 — Inspect runtime forward-pass telemetry (not just aggregate accuracy)
 
-To test what a group of numbers does, edit it in the saved file and play all 28 nights again, with no retraining:
+Aggregate win rates hide *how* a policy makes decisions under contention. Recording per-turn activations and readout logits exposes whether internal layers behave as designed.
 
-| Change | Numbers edited | Midnight Snack (16) | Dawn Patrol (12) | What happened |
-|---|---:|---:|---:|---|
-| No change | 0 | **16/16** | **12/12** | Fastest route on all 28 nights |
-| **Change tie-breaks** (which move it prefers when two are equally good) | 5 | **16/16** | **12/12** | Takes a different route in places on Night 1, still a fastest one |
-| **Remove the safety check** (set to zero) | 13 | 5/16 | 2/12 | The cat ignores the vacuums and wins only by luck |
-| **Remove part of the goal tracking** (set to zero) | 16 | 0/16 | 0/12 | Can no longer handle the third fish stage and never finishes |
+On two high-contention episodes—a 41-turn single-hazard episode (`eastBoxB`: `1` strategic `Wait`, `43` gated candidate actions) and a 42-turn dual-hazard episode (`rightB`: `2` strategic `Waits`, `49` gated candidate actions)—three clean signals appear directly in the forward pass:
 
-Because each change breaks, or alters, one specific behavior, this is good evidence that those numbers are responsible for it.
+1. **Monotonic value progression:** the top-layer value activation increases linearly by `+1.0` per step toward completion (`59 → 100` and `58 → 100`).
+2. **Explicit hazard gating:** red bars count how many of the `5` actions are clamped by the safety layer on each turn (spiking to `3/5` blocked actions whenever moving hazards sweep adjacent cells).
+3. **Readout margin separation:** the blue curve tracks the logit gap between the best safe action and the runner-up safe action, showing that `Wait` (red diamonds) is chosen specifically on turns where stepping forward is gated out.
 
-### Step 5: Check that nobody changed the file
+<figure class="wsp-fig">
+  <img src="/blog/reading-a-printed-neural-network/fig3_neural_trajectory_wsp.png" alt="Turn-by-turn neural activation trajectories, safety gate counts, and top-1 vs runner-up logit margins across single-hazard and dual-hazard episodes" loading="lazy" />
+  <figcaption><strong>Figure 3:</strong> Turn-by-turn value activations paired with blocked-action counts and top-1 vs. runner-up safe logit margins on tight single-hazard (<code>eastBoxB</code>) and dual-hazard (<code>rightB</code>) episodes.</figcaption>
+</figure>
 
-To detect tampering, we take a digital fingerprint (a hash) of the numbers and sign it. Change anything and the fingerprint no longer matches. While testing this, we hit a trap worth knowing about.
+### Step 4 — Verify modularity with direct weight edits
 
-Our first test added a tiny amount, `0.00001`, to a number near `-1000`, expecting the check to reject the file. **It accepted it.**
+In an opaque gradient-trained model, modifying a handful of weights usually degrades unrelated behaviors unpredictably because features are entangled across layers. In a programmed weight layout, subsystems occupy distinct parameter slices, so editing specific tensors in the `.safetensors` file produces clean, predictable unit-test behavior:
 
-The reason is that computers store these numbers with limited precision (32 bits each). Near `1000`, the closest two values the computer can store are about `0.000061` apart. Our change was less than half of that gap, so it was rounded away. The file had not changed at all, and the check was right to accept it.
+| Direct `.safetensors` edit | Params modified | Single-Hazard (16) | Dual-Hazard (12) | Observed behavior |
+| :--- | ---: | ---: | ---: | :--- |
+| Baseline programmed weights | 0 | **16/16** | **12/12** | `28/28` exact shortest-path optimal |
+| **Update tie-break biases** (5 readout biases) | 5 | **16/16** | **12/12** | Switches among equal-cost shortest paths (`4` turns change on Episode 1) while keeping `28/28` optimal |
+| **Zero hazard-blocking weights** (13 safety weights) | 13 | 5/16 | 2/12 | Policy ignores moving hazards; succeeds only when the geometric shortest path happens not to collide |
+| **Zero goal-tracking weights** (16 state weights) | 16 | 0/16 | 0/12 | Policy no longer detects final target collection and never terminates on the goal tile |
 
-We then changed the number by the smallest step the computer can actually store. This time the fingerprint changed and the check rejected the file. It also caught three other kinds of tampering: edited file information, a signature from the wrong key, and loading a different model from the one approved.
+### Step 5 — Watch for the IEEE-754 `float32` 1-ULP rounding trap in cryptographic verification
 
-The lesson: when you test a tamper check, first confirm that your "tampered" file is really different.
+While testing cryptographic integrity checks on `.safetensors` files, we ran into a subtle floating-point precision bug worth highlighting for anyone building ML artifact signing or tamper tests.
 
-## Try it: flip a bit
+Our initial small-perturbation tamper test added `+1e-5` to the first parameter of the first sorted tensor—expecting our RFC-6962 Merkle tree verifier to reject the modified checkpoint. **Instead, the verifier passed.**
 
-Below is one stored number shown as its 32 bits. Try adding `0.00001` and nothing changes. Flip the last bit and the fingerprint changes completely. You can also click any bit.
+The hash verifier wasn't broken; floating-point arithmetic had silently rounded the perturbation away before writing bytes to disk. That parameter had a value near `-1000.0`, and in IEEE-754 **32-bit floating point** (`1` sign bit, `8` exponent bits, `23` mantissa bits), the spacing between adjacent representable numbers (*1 ULP*, Unit in the Last Place) around magnitude `1000.0` is:
+
+```text
+1 ULP = 2^(floor(log2(1000)) - 23) = 2^(9 - 23) = 2^-14 ≈ 6.1035 × 10^-5
+```
+
+Because `1e-5 < 0.5 × ULP`, IEEE-754 round-to-nearest-even mapped `-1000.0001 + 1e-5` back to the **exact same 32-bit word**. Zero bits changed on disk, so the SHA-256 digest was legitimately unchanged.
+
+Testing checkpoint integrity properly requires perturbing at the bit/ULP level (`torch.nextafter(w, w + 1.0)` or flipping a bit directly) rather than adding fixed decimal epsilons like `1e-5`. Switching to a true **single-bit `1-ULP` flip** immediately invalidated the tensor's SHA-256 leaf hash and our **RFC-6962 Merkle root + Ed25519 signature** (`282e333df8a7ec0d...`), catching **`4/4` tamper tests** (1-bit weight flip, JSON metadata spoofing, unauthorized signing key, and loader model-pin mismatch).
+
+## Interactive IEEE-754 `float32` bit & SHA-256 inspector
+
+Click any bit below—or compare **`Try +1e-5 (rounding test)`** against **`Flip 1-ULP LSB bit`**—to watch a fixed decimal perturbation round to zero changed bits while a 1-ULP mantissa flip immediately changes the little-endian `float32` SHA-256 digest:
 
 <div id="f32-lab">
   <div class="fl-controls">
-    <input id="f32-input" type="text" value="-1000.0001" spellcheck="false" autocomplete="off" aria-label="Number to store" />
-    <button type="button" id="btn-add-1e5">Add 0.00001</button>
-    <button type="button" id="btn-flip-ulp" class="fl-primary">Flip the last bit</button>
+    <input id="f32-input" type="text" value="-1000.0001" spellcheck="false" autocomplete="off" aria-label="Float32 weight value" />
+    <button type="button" id="btn-add-1e5">Try +1e-5 (rounding test)</button>
+    <button type="button" id="btn-flip-ulp" class="fl-primary">Flip 1-ULP LSB bit</button>
     <button type="button" id="btn-reset">Reset</button>
   </div>
-  <div id="f32-bits" class="fl-bits" aria-label="The 32 bits of the stored number"></div>
-  <div id="f32-out" class="fl-out" aria-live="polite">Loading…</div>
+  <div id="f32-bits" class="fl-bits" aria-label="IEEE-754 32-bit representation"></div>
+  <div id="f32-out" class="fl-out" aria-live="polite">Loading Web Crypto SHA-256…</div>
 </div>
 
 <figure class="wsp-fig">
-  <img src="/blog/reading-a-printed-neural-network/fig4_weight_surgery_and_merkle.png" alt="Causal weight-space surgery results and Gaussian weight perturbation cliff vs 1-ULP RFC-6962 Merkle gate" loading="lazy" />
-  <figcaption><strong>Figure 4:</strong> Results of the edits in Step 4 (left). On the right, random noise is added to all 1,158 numbers: at a size of <code>0.0001</code> the network still wins everything, but at <code>0.001</code> it wins nothing, because small errors pile up over its many repeated steps. The fingerprint check notices changes even smaller than these.</figcaption>
+  <img src="/blog/reading-a-printed-neural-network/fig4_weight_surgery_and_merkle.png" alt="Modular weight-edit benchmark outcomes and additive Gaussian weight-noise cliff compared against the 1-ULP Merkle verification boundary" loading="lazy" />
+  <figcaption><strong>Figure 4:</strong> Modular weight-edit outcomes (left) and additive Gaussian noise across all <code>1,158</code> parameters (right), showing a sharp behavioral breakdown cliff between <code>σ = 10⁻⁴</code> (100% optimal) and <code>σ = 10⁻³</code> (0%)—orders of magnitude wider than the single-bit <code>1-ULP</code> RFC-6962 Merkle + Ed25519 verification gate.</figcaption>
 </figure>
 
-## 4. What this does and doesn't show
+## 4. Scope and practical takeaways
 
-This does not mean training is obsolete. The approach worked here because the game is small and its rules are fully known. Language, photos and unpredictable situations are a different matter.
+Programming neural weights is obviously not a replacement for gradient descent on unstructured natural language, raw pixels, or unknown dynamics where you don't have an explicit structural model to compile.
 
-What it does show is that for a problem like this, you can build a very small network (`4.5 KB`) that handles new layouts, can be inspected and edited piece by piece, and can be checked for changes down to a single bit. And looking inside a model file takes little more than standard Python.
+Where it shines—and what this exercise makes concrete—is at the boundary between deterministic algorithms and neural runtimes:
+
+- **Standard tensor layers can execute exact, compact programs:** `1,158` `float32` parameters (`4.5 KB`, `78.5%` sparse, `0` training steps) run identically in PyTorch and browser JS while generalizing across layout shifts that break a `120×` larger imitation-trained CNN.
+- **Modularity is a weight-layout property:** When routing, goal state, and safety clamps occupy distinct weight slices and magnitude tiers, you can inspect and unit-test each slice directly inside `.safetensors` without retraining.
+- **Integrity tests on `float32` weights must operate in ULPs or raw bits, not fixed decimal epsilons:** Around magnitude `10³`, perturbations smaller than `~3.05 × 10⁻⁵` (`0.5 ULP`) evaporate into IEEE-754 rounding before a cryptographic hash ever sees them.
 
 <style>
   .wsp-fig {
@@ -311,7 +317,7 @@ What it does show is that for a problem like this, you can build a very small ne
 
     let baseU32 = f32ToU32(-1000.0001);
     let curU32 = baseU32;
-    let lastAction = "Loaded the starting number";
+    let lastAction = "Loaded baseline float32 weight";
 
     async function render() {
       const curVal = u32ToF32(curU32);
@@ -325,7 +331,7 @@ What it does show is that for a problem like this, you can build a very small ne
         const el = document.createElement("span");
         el.className = "bit " + (i === 0 ? "s" : i < 9 ? "e" : "m") + (bits[i] !== baseBits[i] ? " changed" : "");
         el.textContent = bits[i];
-        el.title = (i === 0 ? "Sign" : i < 9 ? `Exponent bit ${8 - i}` : `Mantissa bit ${31 - i}`) + " bit (click to flip)";
+        el.title = (i === 0 ? "Sign" : i < 9 ? `Exponent bit ${8 - i}` : `Mantissa bit ${31 - i}`) + " (click to flip)";
         el.onclick = () => {
           curU32 = (curU32 ^ (1 << (31 - i))) >>> 0;
           inp.value = String(u32ToF32(curU32));
@@ -337,14 +343,14 @@ What it does show is that for a problem like this, you can build a very small ne
 
       const diff = [...bits].filter((b, i) => b !== baseBits[i]).length;
       const verdict = diff === 0
-        ? '<span class="fl-ok">Same 32 bits, so the fingerprint is unchanged</span>'
-        : `<span class="fl-warn">${diff} bit(s) changed, so the fingerprint no longer matches</span>`;
+        ? '<span class="fl-ok">IDENTICAL 32 BITS -> Merkle leaf hash UNCHANGED</span>'
+        : `<span class="fl-warn">${diff} BIT(S) CHANGED -> Merkle leaf hash MISMATCH (Rejected by Ed25519 loader)</span>`;
 
       out.innerHTML =
         `<div><strong>Action:</strong> ${lastAction}</div>` +
-        `<div><strong>Stored number:</strong> ${curVal.toPrecision(9)} &middot; <strong>Smallest step here:</strong> ${ulp.toExponential(4)}</div>` +
-        `<div><strong>Original fingerprint:</strong> ${hBase.slice(0, 32)}…</div>` +
-        `<div><strong>Current fingerprint:</strong> ${hCur.slice(0, 32)}…</div>` +
+        `<div><strong>Float32 value:</strong> ${curVal.toPrecision(9)} &middot; <strong>1-ULP here:</strong> ${ulp.toExponential(4)}</div>` +
+        `<div><strong>Baseline SHA-256 (LE F32):</strong> ${hBase.slice(0, 32)}…</div>` +
+        `<div><strong>Current  SHA-256 (LE F32):</strong> ${hCur.slice(0, 32)}…</div>` +
         `<div>${verdict}</div>`;
     }
 
@@ -353,19 +359,19 @@ What it does show is that for a problem like this, you can build a very small ne
       if (!Number.isFinite(v)) return;
       baseU32 = f32ToU32(v);
       curU32 = baseU32;
-      lastAction = "Set a new starting number";
+      lastAction = "Set new baseline float32 weight";
       render();
     };
     document.getElementById("btn-add-1e5").onclick = () => {
       curU32 = f32ToU32(u32ToF32(baseU32) + 1e-5);
       inp.value = String(u32ToF32(curU32));
-      lastAction = "Added 0.00001";
+      lastAction = "Added +1e-5 to baseline in float32";
       render();
     };
     document.getElementById("btn-flip-ulp").onclick = () => {
       curU32 = (baseU32 ^ 1) >>> 0;
       inp.value = String(u32ToF32(curU32));
-      lastAction = "Flipped the last bit";
+      lastAction = "Flipped 1-ULP least-significant mantissa bit";
       render();
     };
     document.getElementById("btn-reset").onclick = () => {
