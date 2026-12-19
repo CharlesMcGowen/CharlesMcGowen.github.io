@@ -33,25 +33,5 @@ const fmt = (d: Date) => d.toISOString().slice(0, 10);
   </ul>
   <p id="empty" class="note hidden">No posts with that tag yet.</p>
 
-  <script is:inline>
-    (function () {
-      var buttons = document.querySelectorAll('.filters button');
-      var items = document.querySelectorAll('#posts > li');
-      var empty = document.getElementById('empty');
-      function apply(tag) {
-        var shown = 0;
-        items.forEach(function (li) {
-          var tags = JSON.parse(li.getAttribute('data-tags') || '[]');
-          var ok = !tag || tags.indexOf(tag) !== -1;
-          li.classList.toggle('hidden', !ok);
-          if (ok) shown++;
-        });
-        buttons.forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-tag') === tag)); });
-        empty.classList.toggle('hidden', shown !== 0);
-        history.replaceState(null, '', tag ? '#' + encodeURIComponent(tag) : location.pathname);
-      }
-      buttons.forEach(function (b) { b.addEventListener('click', function () { apply(b.getAttribute('data-tag')); }); });
-      if (location.hash) apply(decodeURIComponent(location.hash.slice(1)));
-    })();
-  </script>
+  <script is:inline src={withBase('/blog-filter.js')} defer></script>
 </Base>
