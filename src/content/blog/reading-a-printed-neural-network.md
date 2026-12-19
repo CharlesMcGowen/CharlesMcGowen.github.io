@@ -1,20 +1,20 @@
 ---
 title: "Reading a Printed Neural Network: Zero-Gradient Play, Weight-Space Forensics, and Single-Bit Merkle Verification"
-description: "We used Neon and our internal ORC Weight-Space Programming pipeline to print a 1,158-parameter standalone neural network (0 gradient steps, 3.71 ms) that beats Midnight Snack (16/16) and unseen dual-vacuum Dawn Patrol (12/12) — plus a practical guide to reading raw .safetensors weights, causal weight surgery, and catching a 1-ULP float32 bit flip."
+description: "Using Neon to print a 1,158-parameter standalone neural network (0 gradient steps, 3.71 ms) that beats Midnight Snack (16/16) and unseen dual-vacuum Dawn Patrol (12/12) — plus a practical guide to reading raw .safetensors weights, running causal weight surgery, and catching a 1-ULP float32 bit flip."
 pubDate: 2026-12-18
 tags: ["AI & Systems", "Security", "Python"]
 ---
 
 Most neural networks are opaque blobs of floating-point numbers produced by thousands of steps of gradient descent. Even on a tiny grid game, a standard convolutional policy learns a dense cloud of 100,000+ parameters that breaks the moment the map layout flips.
 
-Inside ORC Research Lab, I teamed up with **Neon** and our internal Weight-Space Programming (WSP) pipeline to ask a different question: **what does a tiny, standalone neural network (`1,158` float32 weights, `4.5 KB`, `0` gradient steps, synthesized in `3.71 ms`) look like when you open its checkpoint and read it like a security auditor?**
+Using **Neon**, I built a tiny standalone neural network (`1,158` float32 weights, `4.5 KB`, `0` gradient steps, synthesized in `3.71 ms`) and opened its checkpoint up to read it like a security auditor.
 
-This post keeps our internal synthesis recipe private, and instead focuses on two things you can inspect directly:
+This post walks through two things:
 
 1. **Verified live gameplay and benchmarks** on *Sunday Paws: Midnight Snack* (single adaptive vacuum) and *Dawn Patrol* (unseen dual vacuums + 52-turn sunrise limit) against a `120×` larger gradient-trained CNN.
 2. **A practical field guide to reading neural weights** — inspecting `.safetensors` safely without `pickle`, reading sparsity and magnitude tiers, verifying runtime activation waves, proving causality via zero-retrain weight surgery, and catching an IEEE-754 `float32` precision gotcha in cryptographic weight verification.
 
-> *Local research record · December 2026 · Built with Neon inside ORC Research Lab.*
+> *Local research record · December 2026 · Built with Neon.*
 
 ## 1. Watch the printed standalone neural model play live
 
@@ -55,7 +55,7 @@ To keep the baseline honest, we trained a standard **`139,285`-parameter 2D CNN*
 
 | Model | Params | Grad steps | Time | Mid A (8) | Mid B (8) | Dawn zero-shot (12) | Vesper 20-night marathons | Exact optimal |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| **ORC Printed Model (Neon + WSP)** | **1,158** | **0** | **3.71 ms** | **8/8 (100%)** | **8/8 (100%)** | **12/12 (100%)** | **20/20 + 20/20** | **28/28 (0 extra turns)** |
+| **ORC Printed Model (Neon)** | **1,158** | **0** | **3.71 ms** | **8/8 (100%)** | **8/8 (100%)** | **12/12 (100%)** | **20/20 + 20/20** | **28/28 (0 extra turns)** |
 | Gradient-Trained 2D CNN (Adam on Layout A) | 139,285 | 740 | 19,402 ms | 8/8 (100%) | 0/8 (0%) | 2/12 (17%) | — | 9/28 |
 | Random-Safe Baseline | 0 | 0 | 0 ms | 0/8 | 0/8 | 0/12 | — | 0/28 |
 
@@ -68,7 +68,7 @@ The gradient-trained CNN genuinely learned Layout A (`8/8`), then collapsed comp
 
 ## 3. A practical field guide: how to read neural network weights
 
-Even without knowing *how* a checkpoint was synthesized, you can inspect raw model files with the same discipline you'd bring to a compiled binary. Here is the five-step weight-forensics workflow we use in ORC Research Lab.
+You can inspect a raw model checkpoint with the same discipline you'd bring to a compiled binary. Here is a five-step weight-forensics workflow for auditing any `.safetensors` artifact.
 
 ### Step 1 — Inspect `.safetensors` headers safely (no `pickle` execution)
 
@@ -154,7 +154,7 @@ Why? That weight sat near `-1000.0`, and in IEEE-754 **32-bit floating point** (
 
 Because `1e-5 < 0.5 × ULP`, IEEE-754 rounded `-1000.0001 + 1e-5` straight back to the **exact same 32-bit pattern** — zero bytes changed on disk, so the cryptographic hash was legitimately identical.
 
-Switching the tamper probe to a true **single-bit `1-ULP` flip** (`torch.nextafter(w, w + 1.0)`) changed the tensor's SHA-256 leaf digest immediately, breaking our **RFC-6962 tensor Merkle root + two-key Ed25519 receipt** (`282e333df8a7ec0d...`) and catching **`4/4` tamper probes** (1-bit weight flip, metadata spoofing, worker self-signing with the release key, and loader model-pin mismatch).
+Switching the tamper probe to a true **single-bit `1-ULP` flip** (`torch.nextafter(w, w + 1.0)`) changed the tensor's SHA-256 leaf digest immediately, breaking our **RFC-6962 tensor Merkle root + Ed25519 receipt** (`282e333df8a7ec0d...`) and catching **`4/4` tamper probes** (1-bit weight flip, metadata spoofing, unauthorized signing key, and loader model-pin mismatch).
 
 ## Interactive weight-forensics sandbox: IEEE-754 `float32` bits & SHA-256
 
@@ -176,11 +176,9 @@ Click any bit below — or test `+1e-5` vs. `Flip 1-ULP LSB bit` — to see how 
   <figcaption><strong>Figure 4:</strong> Targeted zero-retrain weight ablations (left) and additive Gaussian weight noise across all 1,158 parameters (right) showing a sharp recurrent compounding cliff between <code>σ = 10⁻⁴</code> (100%) and <code>σ = 10⁻³</code> (0%) — well to the right of our <code>1-ULP</code> RFC-6962 Merkle + Ed25519 verification gate.</figcaption>
 </figure>
 
-## 4. What's next & honest scope
+## 4. Honest scope & takeaways
 
-Beyond this `1,158`-parameter standalone model, the same Neon + ORC Weight-Space Programming stack inside our lab already synthesizes **standalone pure Multi-Head Self-Attention Transformers** (`3,821` parameters, `0` convolutions) that play directly from raw visual observations and generalize **`40/40` (`100%`)** across reversed patrols, dual vacuums, randomized unseen rooms, and brand-new resized grids (`7×11` and `11×15`) — verified to a single bit with the same two-key Ed25519 + RFC-6962 Merkle gate.
-
-**Honest boundary:** None of this claims gradient descent is dead for open-ended language, unstructured vision, or unknown stochastic environments. What it demonstrates cleanly is that when structured environment geometry is available, you can synthesize ultra-compact (`4.5 KB`), auditable, causally editable, single-bit-verifiable standalone neural networks with zero training steps that dramatically out-generalize `120×` larger gradient-trained CNNs.
+**Honest boundary:** None of this claims gradient descent is dead for open-ended language, unstructured vision, or unknown stochastic environments. What it demonstrates cleanly is that you can build ultra-compact (`4.5 KB`), auditable, causally editable, single-bit-verifiable standalone neural networks with zero training steps that dramatically out-generalize `120×` larger gradient-trained CNNs — and that auditing raw `.safetensors` weights down to the individual IEEE-754 mantissa bit is straightforward with nothing more than standard Python and Web Crypto.
 
 <style>
   .wsp-fig {
