@@ -84,3 +84,9 @@ Admission control pairs naturally with role-tiered model routing:
 4. **Always reserve and settle budgets.** Treat token caps like database locks—reserve up front, settle actual usage on exit, and release on failure.
 
 This pattern solves two problems at once: it kills runaway token bills at the systems layer, and it acts as a structural firewall that stops untrusted raw context from bleeding across agent boundaries.
+
+## Standalone Python library & CLI: `agent-budget-gate`
+
+This admission gate is available as a standalone, zero-dependency Python `sqlite3` WAL package and CLI (`BudgetGate` / `with gate.guard(...)`) that works with any multi-agent runner:
+
+- **Source & quickstart:** [github.com/CharlesMcGowen/agent-budget-gate](https://github.com/CharlesMcGowen/agent-budget-gate)

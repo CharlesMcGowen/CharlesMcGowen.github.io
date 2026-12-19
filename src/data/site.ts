@@ -25,6 +25,20 @@ export interface Project {
 
 export const projects: Project[] = [
   {
+    name: 'safetensors-audit',
+    category: 'AI & Systems',
+    summary:
+      'Zero-PyTorch .safetensors binary inspector, NaN/Inf & sparsity profiler, layer diff, and RFC 6962 Merkle + Ed25519 bit-level verifier.',
+    repo: 'https://github.com/CharlesMcGowen/safetensors-audit',
+  },
+  {
+    name: 'agent-budget-gate',
+    category: 'AI & Systems',
+    summary:
+      'Zero-dependency SQLite WAL admission gate for multi-agent LLM loops: atomic token reservations, handoff size limits, read-only fanout caps, and SHA-256 task deduplication.',
+    repo: 'https://github.com/CharlesMcGowen/agent-budget-gate',
+  },
+  {
     name: 'Erika',
     category: 'Security',
     summary:

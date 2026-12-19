@@ -190,6 +190,12 @@ Where it shines—and what this exercise makes concrete—is at the boundary bet
 - **Modularity is a weight-layout property:** When routing, goal state, and safety clamps occupy distinct weight slices and magnitude tiers, you can inspect and unit-test each slice directly inside `.safetensors` without retraining.
 - **Integrity tests on `float32` weights must operate in ULPs or raw bits, not fixed decimal epsilons:** Around magnitude `10³`, perturbations smaller than `~3.05 × 10⁻⁵` (`0.5 ULP`) evaporate into IEEE-754 rounding before a cryptographic hash ever sees them.
 
+## Companion CLI tool: `safetensors-audit`
+
+The `.safetensors` inspector, layer-by-layer diff, `1-ULP` bit-flip check, and RFC 6962 Merkle + Ed25519 receipt verifier from this post are packaged as a standalone Python library and CLI (**zero PyTorch dependency**):
+
+- **Source & quickstart:** [github.com/CharlesMcGowen/safetensors-audit](https://github.com/CharlesMcGowen/safetensors-audit)
+
 <style>
   .wsp-fig {
     margin: 1.4rem 0;
