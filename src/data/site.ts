@@ -63,7 +63,6 @@ export const projects: Project[] = [
     category: 'Security',
     summary:
       'Phishing simulation dashboard for security awareness training with campaign metrics and activity feeds.',
-    repo: 'https://github.com/CharlesMcGowen/LivingArchive-Phred-demo',
   },
   {
     name: 'Raw-socket HTTP Smugglers & Scanners',
@@ -71,17 +70,16 @@ export const projects: Project[] = [
     summary: 'Stdlib socket and ssl scripts for byte-level HTTP framing tests, plus S3 and AEM recon scanners.',
   },
   {
-    name: 'Sabrina / OpenRogueColony',
+    name: 'AI Operator Console',
     category: 'AI & Systems',
     summary:
-      'Multi-agent orchestration framework for local GPU fleets, Lean 4 proof verification, and tool-use experiments.',
-    repo: 'https://github.com/CharlesMcGowen/Sabrina-Console',
+      'Local desktop application for running and coordinating AI assistants with explicit spending approvals, workspace sandboxing, and accessible controls.',
   },
   {
-    name: 'Safe Agentic Security Benchmarking',
+    name: 'Local-Model SKILL.md Benchmark',
     category: 'AI & Systems',
     summary:
-      'Static regex/AST validation, safety-guard checks, and paired A/B skill evaluations on local models.',
+      'Static instruction validation, safety-guard checks, and paired A/B prompt evaluations across local Ollama models.',
     repo: 'https://github.com/CharlesMcGowen/Safe-Agentic-Security-Assessment-and-Non-Linear-Skill-Benchmarking',
   },
   {
