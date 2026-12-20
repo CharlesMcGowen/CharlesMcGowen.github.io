@@ -5,37 +5,29 @@ pubDate: 2026-12-15
 tags: ["AI & Systems", "Security", "Python"]
 ---
 
-If you let an agent runtime fork a long conversation into parallel sub-agents without guardrails, token burn doesn't grow linearly—it compounds.
+On December 5, 2026, an unguarded multi-agent run ate **53.34 million tokens across 13 sessions**. Roughly 40.7% went to duplicate read-only audits and no-ops. The actual target job needed 0 paid provider calls.
 
-On December 5, 2026, an unguarded swarm run burned **53.34 million tokens across 13 sessions** (~40.7% of them in duplicate read-only audits and no-ops), even though the actual local-first target job itself used **0 paid provider calls**.
+When I pulled the traces, the model was not the problem. Three plain bugs caused the blowup.
 
-Looking at the traces, the runaway came from three predictable systems bugs—not a model bug:
+Every spawned worker inherited a raw parent transcript (6 MB to 9.9 MB of `LOG_da`) and re-sent it on every tool step. Parallel workers audited overlapping scopes because nothing hashed or deduplicated tasks. And read-only checks fanned out across 3 or more paid frontier workers instead of running once on a cheap local model.
 
-1. **Raw thread replay (`LOG_da` leakage):** Each spawned worker inherited a multi-megabyte conversation transcript (6 MB–9.9 MB) and re-sent it on every tool step.
-2. **Duplicate read-only audits:** Parallel workers audited overlapping scopes with no canonical task deduplication or disjoint scope partitioning.
-3. **Unbounded frontier fanout:** Read-only status checks and design audits fanned out across 3+ parallel paid frontier workers instead of running once on a single lightweight or local worker.
+I fixed all three by putting one atomic gate in front of `spawn`. No paid call fires until the handoff size, concurrency cap, budget, and task hash all clear.
 
-Every one of those is an admission-control problem. Fixing it meant putting a hard, atomic gate in front of `spawn` so no paid model call can fire until the handoff, concurrency cap, token budget, and task uniqueness are all verified.
+## Stopping raw parent transcripts at the boundary
 
-## Context firewalls: keeping scratchpads inside their own sphere
+Passing a parent's raw tool loop (`LOG_da`) straight into a child thread multiplies token burn. It also poisons context: untrusted tool output or a prompt injection sitting in one worker's scratchpad rides along into every descendant.
 
-The root mistake in naive sub-agent orchestration is **thread forking**—passing the parent's entire raw tool transcript (`LOG_da`) straight into every child. Aside from multiplying token cost, raw thread inheritance is also a **cross-agent context poisoning** vector: untrusted tool output or prompt-injection payloads sitting in one worker's scratchpad quietly propagate across every descendant.
+I split internal scratchpads from cross-agent handoffs with `SharingPolicy`. Raw `LOG_da` never crosses a worker boundary (`allow_raw_log_da = False`). A parent can only send an explicit `summary`, `verified_artifact`, or `handoff` packet (`LOG_fin`), hard-capped at `max_excerpt_chars = 3200` (about 800 tokens).
 
-To separate internal scratchpads from cross-agent handoffs, we modeled worker scopes with a strict boundary rule (`SharingPolicy`):
+Each active worker sits in its own disjoint scope inside `JoinCutRegistry`, a deterministic base-*m* tree with invariant `|V| - |E| = 1`, `wait_edges` cycle checks, and RFC 8785 canonical SHA-256 task digests. You can ignore the graph math if you just keep one rule: **every child starts in a fresh thread with a short handoff packet.**
 
-- **Internal scratchpads stay local:** Raw tool loops (`LOG_da`) never cross a worker boundary (`allow_raw_log_da = False`).
-- **Only bounded, typed promotions cross the bridge:** A parent can only pass an explicit `summary`, `verified_artifact`, or `handoff` packet (`LOG_fin`), hard-capped at **`max_excerpt_chars = 3200`** (~800 tokens).
+## Four checks inside one SQLite WAL transaction
 
-Under the hood, each active worker occupies a disjoint scope in a deterministic base-*m* tree (tracked via `JoinCutRegistry` with tree invariant `|V| - |E| = 1`, `wait_edges` cycle detection, and RFC 8785 canonical SHA-256 task digests). You don't need the topology terminology to use the pattern, though—the operational invariant is simple: **a child starts in a fresh thread with a bounded handoff packet, never a raw parent transcript.**
+CLI launchers, MCP bridges, and ad-hoc scripts all need the same choke point. `SpawnAdmissionGate` runs four checks in order inside SQLite WAL (`isolation_level=None`, explicit `BEGIN IMMEDIATE`).
 
-## Four-stage pre-spawn admission gate
+First, `SharingPolicy` rejects `artifact_kind == "log_da"` and any handoff over 3,200 characters before touching the budget or task tables. Second, when `read_only=True`, it caps active read-only workers per mission (`max_parallel_read_only=1` by default) so status checks cannot fan out across paid models.
 
-Internal runners can call these checks directly, but external launchers (CLI agents, MCP bridges, ad-hoc scripts) need a single choke point. `SpawnAdmissionGate` enforces four checks in strict order inside a SQLite WAL database (`isolation_level=None`, explicit `BEGIN IMMEDIATE`):
-
-1. **Context firewall (`SharingPolicy`):** Rejects `artifact_kind == "log_da"` and any handoff payload exceeding `3,200` characters before touching the budget or task table.
-2. **Read-only fanout cap:** When `read_only=True`, limits concurrent active read-only workers per mission (`max_parallel_read_only=1` by default) so read-only checks cannot fan out across multiple paid workers.
-3. **Atomic token-budget reservation:** Reserves `estimated_tokens` against both `mission_cap_tokens` and `per_sphere_cap_tokens` in a `budget_reservations` table *before* admitting the spawn. When the worker finishes, `settle()` reconciles `actual_tokens` and returns unused capacity to the mission pool; on failure or cancellation, the full reservation is released.
-4. **Canonical task deduplication (`try_cut`):** Hashes `(mission_id, task_kind, canonical_inputs)` with RFC 8785 SHA-256 and rejects duplicate work without consuming budget.
+Third, it reserves `estimated_tokens` against `mission_cap_tokens` and `per_sphere_cap_tokens` in `budget_reservations` before allowing the spawn. On exit, `settle()` records `actual_tokens` and refunds unused capacity; on failure or cancel, the whole reservation drops. Fourth, `try_cut` hashes `(mission_id, task_kind, canonical_inputs)` with RFC 8785 SHA-256 and drops duplicate spawns without touching the budget.
 
 ```python
 from pathlib import Path
@@ -68,25 +60,16 @@ if decision.allowed:
     )
 ```
 
-## Role-tiered routing
+## Pairing the gate with tiered routing
 
-Admission control pairs naturally with role-tiered model routing:
+Admission checks work best when models match the job. Small local workers (`ollama` and small coders) take repetitive reads, formatting, and mechanical edits. Mid-tier scouts handle bounded repo searches. I keep frontier models strictly for `coordinator` planning and `critic_verifier` checks, with hard `max_children` and `max_concurrency` caps.
 
-- **Fast/local workers** (`ollama` / small local coders) handle repetitive reads, formatting, and mechanical edits.
-- **Mid-tier scouts** handle bounded codebase exploration.
-- **Frontier models** are reserved for `coordinator` planning and `critic_verifier` reviews, with explicit `max_children` and `max_concurrency` caps.
+## Rules I keep enforced now
 
-## Four rules for zero-waste swarms
+Never fork a multi-megabyte thread into a swarm; pass a typed packet capped at 3,200 characters. Cap `read_only=True` at 1 concurrent worker or push it to a local model. Canonicalize task inputs and drop duplicates in SQLite WAL before spending a token. Reserve estimated budgets like database locks up front, settle actual usage on exit, and release on failure.
 
-1. **Never fork a multi-megabyte thread into a swarm.** Start a fresh thread and pass only a policy-approved handoff packet (`≤ 3,200` chars).
-2. **Never fan out paid frontier workers on read-only audits.** Cap `read_only=True` at `1` concurrent worker or route it to a local model.
-3. **Deduplicate before spending.** Canonicalize task inputs and reject duplicate spawns atomically in SQLite WAL before any model call fires.
-4. **Always reserve and settle budgets.** Treat token caps like database locks—reserve up front, settle actual usage on exit, and release on failure.
+That shuts down runaway bills in code and keeps untrusted scratchpads trapped inside the worker that read them.
 
-This pattern solves two problems at once: it kills runaway token bills at the systems layer, and it acts as a structural firewall that stops untrusted raw context from bleeding across agent boundaries.
+## Standalone Python package: `agent-budget-gate`
 
-## Standalone Python library & CLI: `agent-budget-gate`
-
-This admission gate is available as a standalone, zero-dependency Python `sqlite3` WAL package and CLI (`BudgetGate` / `with gate.guard(...)`) that works with any multi-agent runner:
-
-- **Source & quickstart:** [github.com/CharlesMcGowen/agent-budget-gate](https://github.com/CharlesMcGowen/agent-budget-gate)
+I packaged the admission gate as a zero-dependency Python `sqlite3` WAL library and CLI (`BudgetGate` and `with gate.guard(...)`) for any multi-agent runner: [github.com/CharlesMcGowen/agent-budget-gate](https://github.com/CharlesMcGowen/agent-budget-gate).

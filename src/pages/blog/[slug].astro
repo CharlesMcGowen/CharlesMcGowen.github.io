@@ -11,9 +11,35 @@ export async function getStaticPaths() {
 const { entry } = Astro.props;
 const { Content } = await render(entry);
 const fmt = (d: Date) => d.toISOString().slice(0, 10);
+const ogImage = `/og/${entry.id}.png`;
+const canonicalUrl = new URL(Astro.url.pathname, Astro.site).toString();
+const ogImageUrl = new URL(withBase(ogImage), Astro.site).toString();
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BlogPosting',
+  headline: entry.data.title,
+  description: entry.data.description,
+  datePublished: entry.data.pubDate.toISOString(),
+  url: canonicalUrl,
+  mainEntityOfPage: { '@type': 'WebPage', '@id': canonicalUrl },
+  image: ogImageUrl,
+  keywords: entry.data.tags.join(', '),
+  author: {
+    '@type': 'Person',
+    name: 'Charles McGowen',
+    url: Astro.site?.toString() ?? 'https://charlesmcgowen.github.io/',
+  },
+};
 ---
 
-<Base title={entry.data.title} description={entry.data.description}>
+<Base
+  title={entry.data.title}
+  description={entry.data.description}
+  ogType="article"
+  ogImage={ogImage}
+  pubDate={entry.data.pubDate}
+  jsonLd={jsonLd}
+>
   <article class="post">
     <p class="post-meta"><a href={withBase('/blog/')}>&larr; Blog</a> &middot; <time datetime={fmt(entry.data.pubDate)}>{fmt(entry.data.pubDate)}</time></p>
     <h1>{entry.data.title}</h1>
