@@ -1,19 +1,19 @@
 ---
-title: "I Built a Tiny Neural Network Without Training It, Then Looked Inside"
-description: "A 1,158-weight neural network, built in 3.71 ms with zero training, that wins all 28 nights of a cat-and-vacuum game. Plus how I read the .safetensors file safely, edited weights directly, and hit a float32 rounding trap in my tamper check."
+title: "Writing Neural Network Weights Directly: An Educational Walkthrough"
+description: "An educational look at a 1,158-weight neural network written directly from game rules instead of training, plus how to read a .safetensors file safely, test weight edits, and catch a float32 rounding trap in tamper checks."
 pubDate: 2026-12-18
 tags: ["AI & Systems", "Security", "Python"]
 ---
 
 A neural network stores its behavior as a list of floating-point numbers called weights. Usually you find those weights by training: running thousands of guesses and nudging the numbers toward lower error. The finished model works, but reading a single weight rarely tells you what it controls.
 
-I built a small network without training. Using **Neon**, I calculated every weight straight from the rules of a grid game with zero gradient steps. I call this printing a network. It has 1,158 weights, takes 4.5 KB on disk, and builds in 3.71 ms.
+What does a neural network look like when its weights are written straight from rules instead of found by training? Here is a small example you can inspect from top to bottom: 1,158 weights, 4.5 KB on disk, built in 3.71 ms with zero gradient steps.
 
-I compared it with a trained network 120× larger, parsed the saved `.safetensors` file with standard Python, edited specific weights to confirm their jobs, and tested whether a signed hash catches a single altered bit.
+To see how it behaves, the post compares it against a trained baseline 120× larger, parses the saved `.safetensors` file with standard Python, edits specific weights to confirm their jobs, and tests whether a signed hash catches a single altered bit.
 
 ## Watch the 1,158 weights play
 
-Both recordings below run in a browser using the exact same 1,158 weights. Across all 140 starting outputs I compared, the browser matched Python exactly at about 11 ms per turn. The network runs once per turn to score the five moves, with no larger model, tree search, or lookup table behind it.
+Both recordings below run in a browser using the exact same 1,158 weights. Across all 140 starting outputs compared, the browser matched Python exactly at about 11 ms per turn. The network runs once per turn to score the five moves, with no larger model, tree search, or lookup table behind it.
 
 The game has two modes. In *Midnight Snack*, one vacuum patrols the house while a rival named Vesper watches your win and changes the route for the next night. In *Dawn Patrol*, two vacuums (Dusty and Pip) sweep at once and you have 52 turns to get home before sunrise.
 
@@ -48,13 +48,13 @@ The game has two modes. In *Midnight Snack*, one vacuum patrols the house while 
 
 ## The trained CNN dropped to 0/8 on Layout B
 
-For comparison, I trained a CNN with 139,285 weights on optimal games from one house, Layout A. Training took 740 steps and 19,402 ms (about 19.4 s). Then I tested both models on Layout B (patrols reversed, fish moved) and on Dawn Patrol.
+For comparison, the same pipeline trained a CNN with 139,285 weights on optimal games from one house, Layout A. Training took 740 steps and 19,402 ms (about 19.4 s). Then both models ran on Layout B (patrols reversed, fish moved) and on Dawn Patrol.
 
 The printed network was derived from the game rules. The CNN only saw example games from Layout A.
 
 | Model | Weights | Training steps | Time to make | Layout A wins | Layout B wins | Dawn Patrol wins | Vesper 20-night runs | Fastest possible route |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Printed network (Neon) | 1,158 | 0 | 3.71 ms | 8/8 | 8/8 | 12/12 | 20/20 + 20/20 | 28/28 |
+| Written network (direct rules) | 1,158 | 0 | 3.71 ms | 8/8 | 8/8 | 12/12 | 20/20 + 20/20 | 28/28 |
 | Trained network (CNN) | 139,285 | 740 | 19,402 ms | 8/8 | 0/8 | 2/12 | not run | 9/28 |
 | Random safe moves | 0 | 0 | 0 ms | 0/8 | 0/8 | 0/12 | not run | 0/28 |
 
@@ -108,7 +108,7 @@ In the printed network, **909 of 1,158 weights (78.5%) are zero**. The remaining
 
 ## Logging internal scores on two hard nights
 
-Win counts do not show why a model picked a move on a given turn. I recorded the network's internal values turn by turn on one hard *Midnight Snack* night and one hard *Dawn Patrol* night.
+Win counts do not show why a model picked a move on a given turn. The test harness logged the network's internal values turn by turn on one hard *Midnight Snack* night and one hard *Dawn Patrol* night.
 
 The progress score climbed by 1 each turn until it reached 100. Red bars count how many of the five moves were blocked as unsafe, peaking at 3 when a vacuum was next to the cat. The blue line is the score gap between the best safe move and the second best. It picked `Wait` (red diamonds) only when moving scored lower than staying put.
 
@@ -119,7 +119,7 @@ The progress score climbed by 1 each turn until it reached 100. Red bars count h
 
 ## Editing the weights directly to see what breaks
 
-To verify which weights control each behavior, I edited them directly in the saved file and replayed all 28 nights without retraining.
+To verify which weights control each behavior, the script edited them directly in the saved file and replayed all 28 nights without retraining.
 
 | Change | Weights edited | Midnight Snack (16) | Dawn Patrol (12) | Result |
 |---|---:|---:|---:|---|
@@ -132,7 +132,7 @@ Changing 5 tie-break weights rerouted Night 1 without adding a turn. Setting 13 
 
 ## The tamper test that passed when it shouldn't have
 
-Next I hashed the raw weight bytes and signed the digest. My first tamper test added 0.00001 to a weight near -1,000 and expected the verifier to reject the file. **It accepted the file.**
+Next, the check hashed the raw weight bytes and signed the digest. Before reading on, guess what happens if you add 0.00001 to a weight near -1,000 and run the verifier. **It accepted the file.**
 
 A 32-bit float near 1,000 spaces representable values about 0.000061 apart. Adding 0.00001 moved the value less than half a step, so float32 rounded it back to the original 4 bytes before writing.
 
