@@ -166,6 +166,14 @@ Calculating weights directly worked here because the game is small and every rul
 
 The `.safetensors` inspector, layer-by-layer diff, 1-ULP bit-flip check, and RFC 6962 Merkle plus Ed25519 receipt verifier are packaged as a standalone Python library and CLI with zero PyTorch dependency: [github.com/CharlesMcGowen/safetensors-audit](https://github.com/CharlesMcGowen/safetensors-audit).
 
+## References
+
+- Tamar et al. (2016), [Value Iteration Networks (arXiv:1602.02867)](https://arxiv.org/abs/1602.02867)
+- Hugging Face, [safetensors format documentation](https://huggingface.co/docs/safetensors/index)
+- IETF, [RFC 6962: Certificate Transparency](https://datatracker.ietf.org/doc/html/rfc6962) (Merkle tree hashing)
+- IETF, [RFC 8032: Edwards-Curve Digital Signature Algorithm (EdDSA)](https://datatracker.ietf.org/doc/html/rfc8032) (Ed25519 signatures)
+- Python Software Foundation, [math.ulp documentation](https://docs.python.org/3/library/math.html#math.ulp) (IEEE 754 unit in the last place)
+
 <style>
   .wsp-fig {
     margin: 1.4rem 0;

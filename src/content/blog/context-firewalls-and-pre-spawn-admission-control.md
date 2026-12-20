@@ -73,3 +73,9 @@ That shuts down runaway bills in code and keeps untrusted scratchpads trapped in
 ## Standalone Python package: `agent-budget-gate`
 
 I packaged the admission gate as a zero-dependency Python `sqlite3` WAL library and CLI (`BudgetGate` and `with gate.guard(...)`) for any multi-agent runner: [github.com/CharlesMcGowen/agent-budget-gate](https://github.com/CharlesMcGowen/agent-budget-gate).
+
+## References
+
+- Greshake et al. (2023), [Not what you've signed up for: Indirect Prompt Injection (arXiv:2302.12173)](https://arxiv.org/abs/2302.12173)
+- IETF, [RFC 8785: JSON Canonicalization Scheme (JCS)](https://datatracker.ietf.org/doc/html/rfc8785)
+- SQLite, [Write-Ahead Logging documentation](https://www.sqlite.org/wal.html)

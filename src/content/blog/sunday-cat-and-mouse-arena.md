@@ -76,6 +76,17 @@ Even the 9-head Transformer only won **1/4 games** against coordinated Dusty and
 
 All tests passed against the vanilla JavaScript port (`< 1e-4` CNN logit diff, `< 1e-3` 9-head Transformer logit diff, roughly 59 ms per turn in headless browser checks with 0 console errors). The open question to test next is whether a 2-ply minimax attention block over `(cat_pos, dusty_pos, pip_pos)` triples can win those remaining pincer boards within 52 turns.
 
+## References
+
+- Tamar et al. (2016), [Value Iteration Networks (arXiv:1602.02867)](https://arxiv.org/abs/1602.02867)
+- Vaswani et al. (2017), [Attention Is All You Need (arXiv:1706.03762)](https://arxiv.org/abs/1706.03762)
+- Xiao et al. (2023), [Efficient Streaming Language Models with Attention Sinks (arXiv:2309.17453)](https://arxiv.org/abs/2309.17453)
+- Assran et al. (2023), [Self-Supervised Learning from Images with a Joint-Embedding Predictive Architecture / I-JEPA (arXiv:2301.08243)](https://arxiv.org/abs/2301.08243)
+- Bardes, Ponce, and LeCun (2022), [VICReg: Variance-Invariance-Covariance Regularization (arXiv:2105.04906)](https://arxiv.org/abs/2105.04906)
+- Lipman et al. (2023), [Flow Matching for Generative Modeling (arXiv:2210.02747)](https://arxiv.org/abs/2210.02747)
+- Liu, Gong, and Liu (2023), [Flow Straight and Fast: Rectified Flow (arXiv:2209.03003)](https://arxiv.org/abs/2209.03003)
+- Ainsworth, Hayase, and Srinivasa (2023), [Git Re-Basin: Merging Models modulo Permutation Symmetries (arXiv:2209.04836)](https://arxiv.org/abs/2209.04836)
+
 <style>
   .wsp-fig {
     margin: 1.4rem 0;

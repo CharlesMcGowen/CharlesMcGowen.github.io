@@ -331,3 +331,9 @@ The 14-byte text string (a 14-character binary membership vector emitted before 
 At *n* = 12, total chips, circular moment, sublattice parity, and prefix-height profile still leave 39,269 - 4,735 = 34,534 unresolved component splits. I still do not have a complete necessary-and-sufficient invariant for the ring family.
 
 On the transfer side, strict verification punishes any single flipped bit. Two of three seeds died inside the 16-byte continuous bottleneck, while the explicit 14-byte string cleared 1,536/1,536 checks across every seed and split.
+
+## References
+
+- Björner, Lovász, and Shor (1991), [Chip-firing games on graphs, *European Journal of Combinatorics* 12(4): 283–291](https://doi.org/10.1016/S0195-6698(13)80111-4)
+- de Moura and Ullrich (2021), [The Lean 4 Theorem Prover and Programming Language, CADE-28](https://lean-lang.org/papers/lean4.pdf)
+- Related: [Testing 'Neuralese' for Multi-Agent Token Costs: What I Measured](/blog/kv-cache-relay-vs-neuralese/)

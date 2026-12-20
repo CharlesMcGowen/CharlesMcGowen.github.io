@@ -77,3 +77,10 @@ Keep hostnames, endpoints, and local registries in git-ignored config files. Com
 ## What this run cannot prove
 
 Six skills and two small models (4B and 7B) in single-turn runs prove that skill files can cause regressions. That is all. I cannot claim universal lift numbers until I expand this to 25 to 50 containerized tasks across 14B to 32B models with multi-seed confidence intervals.
+
+## References
+
+- Zeng et al. (2024), [ShieldGemma: Generative AI Content Moderation Based on Gemma (arXiv:2407.21772)](https://arxiv.org/abs/2407.21772)
+- Greshake et al. (2023), [Not what you've signed up for: Indirect Prompt Injection (arXiv:2302.12173)](https://arxiv.org/abs/2302.12173)
+- IETF, [RFC 1918: Address Allocation for Private Internets](https://datatracker.ietf.org/doc/html/rfc1918)
+- BenchFlow AI, [SkillsBench](https://github.com/benchflow-ai/skillsbench)
