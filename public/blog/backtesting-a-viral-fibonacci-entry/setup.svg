@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 460" width="860" height="460" font-family="system-ui, 'Segoe UI', sans-serif" font-size="16">
+  <title>The pullback setup</title>
+  <rect width="860" height="460" rx="10" fill="#07181a" stroke="#496766"/>
+  <!-- swing low y=380, swing high y=120, height 260: 0.50 at 250, 0.618 at 281, 0.786 at 324 -->
+  <rect x="60" y="281" width="580" height="43" fill="#49371f"/>
+  <g stroke-width="1.5" stroke-dasharray="6 5">
+    <path d="M60 50H640" stroke="#abf598"/>
+    <path d="M60 120H640" stroke="#496766"/>
+    <path d="M60 250H640" stroke="#496766"/>
+    <path d="M60 380H640" stroke="#496766"/>
+    <path d="M60 393H640" stroke="#ffada1"/>
+  </g>
+  <path d="M80 345L105 362L130 380L165 330L190 345L230 250L255 268L300 165L322 182L355 120L385 170L405 158L440 235L458 222L490 306" fill="none" stroke="#fff5db" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M514 268V322" stroke="#80f2db" stroke-width="2"/>
+  <rect x="506" y="273" width="16" height="37" fill="#80f2db"/>
+  <path d="M530 271L620 56" fill="none" stroke="#cedecf" stroke-width="2.5" stroke-dasharray="3 6"/>
+  <g fill="#fff5db" text-anchor="middle">
+    <text x="130" y="420">Swing low</text>
+    <text x="355" y="106">Swing high</text>
+    <text x="514" y="352" fill="#80f2db">Strong candle: buy</text>
+  </g>
+  <g fill="#cedecf">
+    <text x="655" y="55" fill="#abf598">Target</text>
+    <text x="655" y="125">Swing high</text>
+    <text x="655" y="255">0.50</text>
+    <text x="655" y="285" fill="#ffda80">0.618</text>
+    <text x="705" y="307" fill="#ffda80">“Discount” zone</text>
+    <text x="655" y="328" fill="#ffda80">0.786</text>
+    <text x="655" y="376">Swing low</text>
+    <text x="655" y="402" fill="#ffada1">Stop</text>
+  </g>
+</svg>
