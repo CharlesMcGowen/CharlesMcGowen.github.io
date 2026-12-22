@@ -82,7 +82,7 @@ The wins are bigger than the losses, which is the "defined risk, clean target" p
 ## What this doesn't prove
 
 - **It's my reading of the rule.** Someone else might define a strong climb or a strong candle differently. I didn't try other versions, because if you try enough settings on the same nine months, one of them will look good by luck.
-- **It's one market and one period.** This was crypto on Kraken in 2026. It says nothing direct about stocks, forex, or other years.
+- **It's one market and one period.** This was crypto on Kraken in 2026. It says nothing direct about stocks, forex, or other years. I tested stocks separately in [the follow-up](/blog/fibonacci-entry-on-stocks/).
 - **I had used these months before**, to test other ideas. That matters more for a pass than a fail, but a pass would have needed fresh data.
 - **A person might skip some setups.** That could help or hurt. If someone says it helps, ask for every trade they took and not just the winners.
 
