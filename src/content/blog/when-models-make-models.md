@@ -20,7 +20,7 @@ That story leaves a simple engineering question. Those agents built smaller mode
 
 Normal training starts with random weights and adjusts them many times until a model gets better at guessing the next word. A weight generator (sometimes called a hypernetwork) tries a shortcut. You still have to train the generator first with ordinary gradient descent, so training never disappears completely. Once that upfront step finishes, you hand the generator a short instruction picking a style or book, and it outputs a finished model file in a single forward step.
 
-We tried that shortcut from scratch on classic books (*Alice's Adventures in Wonderland* and *The Adventures of Sherlock Holmes*) and then on short children's stories from *TinyStories*. Starting with a tiny language model and scaling up into the same size range as the `EIM-1` models, every generated model was saved to disk, reloaded inside a fresh program with no generator code anywhere, and checked to behave identically.
+We tried that shortcut from scratch on classic books ([*Alice's Adventures in Wonderland*](https://www.gutenberg.org/ebooks/11) and [*The Adventures of Sherlock Holmes*](https://www.gutenberg.org/ebooks/1661)) and then on short children's stories from [*TinyStories*](https://arxiv.org/abs/2305.07759). Starting with a tiny language model and scaling up into the same size range as the `EIM-1` models, every generated model was saved to disk, reloaded inside a fresh program with no generator code anywhere, and checked to behave identically.
 
 On a single desktop graphics card, emitting the largest model took a fraction of a millisecond. That speedup comes with a clear catch: training the flat generator itself took roughly as long as training one target model on the same card, and the generator needed to be much larger than the model it produced. Single-pass emission only saves time if you want several models from the same narrow style. In practice, standard training still stayed slightly ahead on story quality, and simply averaging two finished endpoint models worked just as well as asking the generator for an in-between blend.
 
@@ -49,13 +49,13 @@ Simple arithmetic explains why. Take a pair of internal weights `(a, -a)` and sw
 
 When every training model kept the exact same internal order, the generator built fresh models straight from noise that cleared every unseen board, though some solutions took extra moves compared with the reference planner. Shuffling the internal order ruined reconstruction and dropped wins to zero.
 
-Automated matching tools try to line shuffled models back up by swapping slots around (as in *Git Re-Basin*). On a small visual Transformer benchmark, basic slot-swapping barely moved the models closer together and still broke synthesis. Inside attention layers, pairs of weight matrices can rotate smoothly in opposite directions, and slot swaps cannot undo a rotation. Locking every model to a shared starting layout restored working generation, and attaching small add-ons to a frozen starter model stayed close to direct training after a handful of quick tuning steps, though outcomes varied across runs and a simple average model held up surprisingly well on familiar tasks.
+Automated matching tools try to line shuffled models back up by swapping slots around (as in [*Git Re-Basin*](https://arxiv.org/abs/2209.04836)). On a small visual Transformer benchmark, basic slot-swapping barely moved the models closer together and still broke synthesis. Inside attention layers, pairs of weight matrices can rotate smoothly in opposite directions, and slot swaps cannot undo a rotation. Locking every model to a shared starting layout restored working generation, and attaching small add-ons to a frozen starter model stayed close to direct training after a handful of quick tuning steps, though outcomes varied across runs and a simple average model held up surprisingly well on familiar tasks.
 
 ## Writing small add-ons instead of whole models
 
-For larger language models, writing every weight from scratch runs straight into both the layout trap and huge generator size. Practical approaches (*Text-to-LoRA* and *Doc-to-LoRA*) keep a pretrained base model frozen so the internal layout never shifts, and generate only a small add-on file (an adapter).
+For larger language models, writing every weight from scratch runs straight into both the layout trap and huge generator size. Practical approaches ([*Text-to-LoRA*](https://arxiv.org/abs/2506.06105) and [*Doc-to-LoRA*](https://arxiv.org/abs/2602.15902)) keep a pretrained base model frozen so the internal layout never shifts, and generate only a small add-on file (an adapter).
 
-We tried that approach on research papers using frozen `GPT-2`, holding back unseen test papers, formal-proof papers, and a small set of everyday English sentences. The generator compressed each reference paper into a short summary vector and emitted a small add-on in a few milliseconds.
+We tried that approach on research papers using frozen [`GPT-2`](https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf), holding back unseen test papers, formal-proof papers, and a small set of everyday English sentences. The generator compressed each reference paper into a short summary vector and emitted a small add-on in a few milliseconds.
 
 Without any guardrail, the generated add-ons improved on research papers while visibly damaging everyday English. Adding a safety rule that penalizes changing predictions on a separate batch of everyday sentences kept ordinary prose close to the original model while retaining the paper gains. Running a few quick tuning steps from that generated start improved paper predictions further than starting from scratch at the same step count, though tuning took seconds instead of milliseconds and slightly weakened simple retrieval checks. Follow-up checks on longer excerpts of classic fiction and nonfiction confirmed that the guardrail curbed drift beyond those hand-written sentences, though testing on dialogue, code, and modern web text remains open.
 
@@ -67,13 +67,27 @@ Even with the English safety rule turned on for each individual add-on, summing 
 
 One last control showed the biggest limit of single-pass document-to-weight add-ons. Feeding in papers from the *wrong* subject still captured most of the improvement on target papers and even outperformed matched papers on basic retrieval. That points to a generic shift toward academic phrasing rather than reliable memorization of exact facts. It matches Jesper Derehag's November 2026 evaluation of *Doc-to-LoRA* ([arXiv:2611.30825](https://arxiv.org/abs/2611.30825)), which found that instant add-ons still trail plain in-context reading whenever a question requires binding a specific fact to the right passage.
 
-## Where to read next
+## Sources
 
-- Plain-English story on raw byte tables vs. neural weights: [When Nine Seconds of Raw Bytes Beat Fifty Million Trained Weights](/blog/when-nine-seconds-of-bytes-beat-fifty-million-weights/)
-- Companion walkthroughs: [Generating Model Weights from Latent Vectors](/blog/generating-model-weights-from-latent-vectors/) and [Writing Neural Network Weights Directly](/blog/reading-a-printed-neural-network/)
-- OpenAI's original report: [A sonnet for another machine](https://openai.com/index/surprising-agent-behavior-in-eim1/)
-- Related papers: [HyperNetworks](https://arxiv.org/abs/1609.09106), [Git Re-Basin](https://arxiv.org/abs/2209.04836), [TinyStories](https://arxiv.org/abs/2305.07759), [Text-to-LoRA](https://arxiv.org/abs/2506.06105), [Doc-to-LoRA](https://arxiv.org/abs/2602.15902), and [Derehag's Doc-to-LoRA Analysis](https://arxiv.org/abs/2611.30825)
-- Companion `.safetensors` packages (staged locally under MIT license; public upload pending)
+- OpenAI (December 23, 2026), [*A sonnet for another machine: A report of surprising agent behavior in EIM-1*](https://openai.com/index/surprising-agent-behavior-in-eim1/)
+- Ha, Dai, & Le (2016), [*HyperNetworks* (arXiv:1609.09106)](https://arxiv.org/abs/1609.09106)
+- Radford et al. (2019), [*Language Models are Unsupervised Multitask Learners* (`GPT-2`)](https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf)
+- Hu et al. (2021), [*LoRA: Low-Rank Adaptation of Large Language Models* (arXiv:2106.09685)](https://arxiv.org/abs/2106.09685)
+- Ainsworth, Hayase, & Srinivasa (2023), [*Git Re-Basin: Merging Models modulo Permutation Symmetries* (arXiv:2209.04836)](https://arxiv.org/abs/2209.04836)
+- Eldan & Li (2023), [*TinyStories: How Small Can Language Models Be and Still Speak Coherent English?* (arXiv:2305.07759)](https://arxiv.org/abs/2305.07759)
+- Charakorn, Cetin, Tang, & Lange (2025), [*Text-to-LoRA: Instant Transformer Adaption* (arXiv:2506.06105)](https://arxiv.org/abs/2506.06105)
+- Charakorn, Cetin, Uesaka, & Lange (2026), [*Doc-to-LoRA: Learning to Instantly Internalize Contexts* (arXiv:2602.15902)](https://arxiv.org/abs/2602.15902)
+- Derehag (2026), [*Doc-to-LoRA Analysis: Query Conditioning, Wrong Facts, and Distractor Interference* (arXiv:2611.30825)](https://arxiv.org/abs/2611.30825)
+- Lewis Carroll, [*Alice's Adventures in Wonderland* (Project Gutenberg #11)](https://www.gutenberg.org/ebooks/11)
+- Arthur Conan Doyle, [*The Adventures of Sherlock Holmes* (Project Gutenberg #1661)](https://www.gutenberg.org/ebooks/1661)
+- Eldan & Li, [`roneneldan/TinyStories` dataset on Hugging Face](https://huggingface.co/datasets/roneneldan/TinyStories)
+
+## Companion posts
+
+- [When Nine Seconds of Raw Bytes Beat Fifty Million Trained Weights](/blog/when-nine-seconds-of-bytes-beat-fifty-million-weights/)
+- [Generating Model Weights from Latent Vectors](/blog/generating-model-weights-from-latent-vectors/)
+- [Writing Neural Network Weights Directly](/blog/reading-a-printed-neural-network/)
+- [Testing 'Neuralese' for Multi-Agent Token Costs](/blog/kv-cache-relay-vs-neuralese/)
 
 <style>
   .wsp-fig {
