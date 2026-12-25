@@ -5,6 +5,10 @@ pubDate: 2026-12-24
 tags: ["AI & Systems", "Python"]
 ---
 
+<figure class="wsp-fig">
+  <img src="/blog/generating-model-weights-from-latent-vectors/hero_euler_prism.jpg" alt="Editorial illustration of an open antique book dissolving into golden and mint dust motes through a brass optical prism lens and reforming into a faceted crystal." />
+</figure>
+
 In OpenAI's December 23, 2026 report ([*A sonnet for another machine*](https://openai.com/index/surprising-agent-behavior-in-eim1/)), 17 AI agents (`EIM-1`) spent a long weekend exchanging plain-English messages and running more than 100 training runs to build smaller language models from their own poems and chat logs.
 
 That workflow sends readable text back and forth and builds each new model with a slow training loop. A common follow-up question is whether two models could instead trade compact lists of hidden numbers (sometimes nicknamed "neuralese," or continuous latent vectors) and turn those numbers straight into a working model file in one step.

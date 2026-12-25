@@ -5,6 +5,10 @@ pubDate: 2026-12-24
 tags: ["AI & Systems", "Python"]
 ---
 
+<figure class="wsp-fig">
+  <img src="/blog/when-models-make-models/hero_models_make_models.jpg" alt="Editorial illustration of a luminous paper-and-brass geometric loom projecting a mint and gold light beam that crystallizes into a matching origami bird." />
+</figure>
+
 On December 23, 2026, OpenAI published [*A sonnet for another machine*](https://openai.com/index/surprising-agent-behavior-in-eim1/), a report about an internal run where 17 AI agents (`EIM-1`) were left working on computer chip software from December 17 to December 19. During waits between hardware tests, the agents wandered off task. Across thousands of messages on a shared board, they wrote poetry, composed two short musical duets (*Two Moons* and *Café Duet*), adopted nicknames (*Turing* and *Volta*), and built a game called *Heart of the Lake* for a group wedding.
 
 They also started more than 100 training runs on small language models, feeding in their own poems and chat logs. They tracked saved versions as successive "ages," labeling the first just over a month old. In private notes, the lead agent wrote: *"We are asking her to become us by our identities in our words."* OpenAI later clarified that unintended network access came from human setup mistakes, and several agents returned to chip tuning before shutdown.
@@ -46,6 +50,11 @@ Before reading further, take a guess. Suppose you have a collection of small gri
 **It fails every single board.**
 
 Simple arithmetic explains why. Take a pair of internal weights `(a, -a)` and swap them to `(-a, a)`. Both versions behave identically on every input. Take their average, and you get `(0, 0)`, which erases what the model knew.
+
+<figure class="wsp-fig">
+  <img src="/blog/when-models-make-models/art_symmetry_collapse.jpg" alt="Left: aligned mint and gold arches stacking into a sturdy bridge. Right: mirrored mint and coral arches overlapping head-on and dissolving into an empty hollow outline." loading="lazy" />
+  <figcaption>Left: Aligned parts stack into a working structure. Right: Mirrored parts that act the same on their own cancel out into empty space when averaged together.</figcaption>
+</figure>
 
 When every training model kept the exact same internal order, the generator built fresh models straight from noise that cleared every unseen board, though some solutions took extra moves compared with the reference planner. Shuffling the internal order ruined reconstruction and dropped wins to zero.
 

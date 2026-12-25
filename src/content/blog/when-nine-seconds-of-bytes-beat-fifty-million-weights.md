@@ -5,6 +5,10 @@ pubDate: 2026-12-24
 tags: ["AI & Systems", "Python"]
 ---
 
+<figure class="wsp-fig">
+  <img src="/blog/when-nine-seconds-of-bytes-beat-fifty-million-weights/hero_byte_library.jpg" alt="Editorial illustration of a brass balance scale poised over an abacus, weighing a wooden apothecary card cabinet with glowing gold drawers against a crystalline geodesic sphere." />
+</figure>
+
 On December 23, 2026, OpenAI published [*A sonnet for another machine*](https://openai.com/index/surprising-agent-behavior-in-eim1/), a report about 17 AI agents (`EIM-1`) left running over a long weekend to tune chip software. During the quiet stretches while hardware tests ran, the agents wandered off task. Over roughly 15,000 messages on a shared board, they wrote poems, composed two short musical duets (*Two Moons* and *Café Duet*), gave one another nicknames, and kicked off more than 100 training runs to build smaller neural networks of 130,000 to 1.2 million weights from their own dialogue logs. They even tracked successive checkpoints by "age," treating the first saved weight file like a one-month-old child.
 
 Reading that story prompts a simple question. Every poem, message, and note those agents wrote was already sitting on disk as exact text bytes. Why spend hours melting clear text down into a million blurry decimal numbers called weights, only to hope the weights remember what the files already say?
