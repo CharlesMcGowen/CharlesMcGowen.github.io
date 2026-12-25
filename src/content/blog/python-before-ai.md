@@ -5,6 +5,10 @@ pubDate: 2026-12-10
 tags: ["Python", "AI & Systems"]
 ---
 
+<figure class="wsp-fig">
+  <img src="/blog/python-before-ai/hero_lowlevel_wire.jpg" alt="Editorial illustration of a brushed-brass magnifying loupe peering through a translucent glass pane of mint blocks directly onto a glowing frayed wire flaw underneath." />
+</figure>
+
 I learned Python by building security tools with it: recon automation, web utilities, and HTTP request smuggling
 scripts written directly on `socket` and `ssl`, where you assemble every byte on the wire yourself.
 
@@ -29,3 +33,20 @@ debugged sockets and protocols by hand:
 4. Write protocol framing, auth, or byte-level parsing by hand whenever precision matters.
 
 You can see a mix of those tools and experiments on the [projects](/projects/) page.
+
+
+<style>
+  .wsp-fig {
+    margin: 1.4rem 0;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: .75rem;
+  }
+  .wsp-fig img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 6px;
+  }
+</style>

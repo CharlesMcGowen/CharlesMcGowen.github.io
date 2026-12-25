@@ -5,6 +5,10 @@ pubDate: 2026-12-15
 tags: ["AI & Systems", "Security", "Python"]
 ---
 
+<figure class="wsp-fig">
+  <img src="/blog/when-skill-md-helps-vs-hurts-local-models/hero_skill_weight.jpg" alt="Editorial illustration of a delicate origami lantern vessel floating a single glowing mint note on the left, beside an identical vessel buckling under a towering stack of coral and gold books on the right." />
+</figure>
+
 A `SKILL.md` file is a Markdown instruction pack dropped into an agent's system prompt. It teaches repo conventions, checklists, and tool workflows without touching model weights.
 
 Big cloud models soak up long instruction packs fine. Small local models (4B to 7B parameters) do not. Worse, when people share unvetted skill folders, they accidentally commit private IP addresses, workstation paths, and broken helper scripts straight into `SKILL.md`.
@@ -84,3 +88,20 @@ Six skills and two small models (4B and 7B) in single-turn runs prove that skill
 - Greshake et al. (2023), [Not what you've signed up for: Indirect Prompt Injection (arXiv:2302.12173)](https://arxiv.org/abs/2302.12173)
 - IETF, [RFC 1918: Address Allocation for Private Internets](https://datatracker.ietf.org/doc/html/rfc1918)
 - BenchFlow AI, [SkillsBench](https://github.com/benchflow-ai/skillsbench)
+
+
+<style>
+  .wsp-fig {
+    margin: 1.4rem 0;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: .75rem;
+  }
+  .wsp-fig img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 6px;
+  }
+</style>

@@ -5,6 +5,10 @@ pubDate: 2026-12-15
 tags: ["AI & Systems"]
 ---
 
+<figure class="wsp-fig">
+  <img src="/blog/why-a2a-protocols-keep-converging-on-english/hero_shared_protocol.jpg" alt="Editorial illustration of a cream sphere, brass triangular prism, and slate hexagon passing clean cream envelopes along a glowing mint ring over faint tangled beams." />
+</figure>
+
 In [my post on KV-cache handoffs vs. "neuralese"](/blog/kv-cache-relay-vs-neuralese/), the punchline was short: sharing a KV cache between two calls to the same model is prefix caching, not a new language.
 
 That left me wondering why 30 years of agent communication research, from formal logic specs to learned neural codes, still has not killed plain English and JSON in real software.
@@ -61,3 +65,20 @@ And when a token bill looks bad on a recurring task like checking an inbox or ge
 - [Training Large Language Models to Reason in a Continuous Latent Space / Coconut (arXiv:2412.06769)](https://arxiv.org/abs/2412.06769)
 - [CODI: Compressing Chain-of-Thought into Continuous Space via Self-Distillation (arXiv:2502.21074)](https://arxiv.org/abs/2502.21074)
 - Related: [Testing 'Neuralese' for Multi-Agent Token Costs: What I Measured](/blog/kv-cache-relay-vs-neuralese/)
+
+
+<style>
+  .wsp-fig {
+    margin: 1.4rem 0;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: .75rem;
+  }
+  .wsp-fig img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 6px;
+  }
+</style>

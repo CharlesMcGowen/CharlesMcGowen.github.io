@@ -5,6 +5,10 @@ pubDate: 2026-12-10
 tags: ["Security", "Python"]
 ---
 
+<figure class="wsp-fig">
+  <img src="/blog/tools-born-out-of-annoyance/hero_three_tools.jpg" alt="Editorial illustration of three minimalist brass instruments on a floating shelf: a coiled wire packet tube, a glass funnel sieve catching a coral envelope, and a timing dial." />
+</figure>
+
 Most of my side projects exist because something annoyed me enough to script around it. Three short examples.
 
 ## Raw-socket and `ssl` scripts
@@ -27,3 +31,20 @@ Nmap's `T0`–`T5` timing templates with sliders for parallelism, probe delays, 
 are obvious at a glance.
 
 Related: [Why Low-Level Python Still Matters When Reviewing AI Code](/blog/python-before-ai/).
+
+
+<style>
+  .wsp-fig {
+    margin: 1.4rem 0;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: .75rem;
+  }
+  .wsp-fig img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 6px;
+  }
+</style>
