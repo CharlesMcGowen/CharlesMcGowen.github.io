@@ -40,14 +40,7 @@ Testing that guess directly meant pouring 62.6 MB of public books and stories (a
 
 Growing the byte table from 180.7 MB to 377.5 MB **made its college-textbook prediction slightly worse**, slipping from 1.52 to 1.56 bits per byte. Mixing nineteenth-century essays and children's stories into raw 8-character frequency counts diluted the probabilities for modern nuclear chemistry and calculus chapters, which also means this scaling check mixes together two variables: table size and genre mismatch. A fairer equal-size test would fill the entire 377.5 MB table with modern science text alone.
 
-The gap stood out even more clearly on 250 fill-in-the-blank science sentences pulled from the five unseen chapters, where each blank offered four technical words of similar length from the same subject:
-
-| Model tested on 250 unseen science blanks | Memory size | Correct answers | Accuracy |
-|---|---:|---:|---:|
-| Zero-weight byte table (OpenStax textbooks) | 180.7 MB | 172 / 250 | 68.8% |
-| Zero-weight byte table (expanded books + stories) | 377.5 MB | 175 / 250 | 70.0% |
-| `GPT-2` (124.4 million weights) | 249 MB (16-bit) | 243 / 250 | 97.2% |
-| `GPT-2` + one retrieved textbook paragraph | 249 MB + index | 245 / 250 | 98.0% |
+The gap stood out even more clearly on 250 fill-in-the-blank science sentences pulled from the five unseen chapters, where each blank offered four technical words of similar length from the same subject. The original zero-weight byte table answered 172 out of 250 correctly, and the larger mixed-genre byte table edged up slightly to 175 out of 250. By comparison, `GPT-2` answered 243 out of 250 correctly, rising to 245 out of 250 when given one retrieved textbook paragraph.
 
 Why couldn't 19.3 million byte patterns catch `GPT-2` on those blanks? Because an 8-character byte window is nearsighted. When the clue that separates *mitosis* from *osmosis* sits 20 words earlier in the sentence, a local byte counter has already forgotten the start of the sentence. Even when researchers at the University of Washington and AllenAI scaled an exact suffix-array index up to **5 trillion tokens** (*Infini-gram*, thousands of gigabytes on disk), standalone exact phrase matching predicted the next word 47% of the time on unseen text.
 
@@ -67,7 +60,7 @@ Throwing away the neural network completely and pairing 15 lines of exact fracti
 
 Using zero neural weights, `gzip` plus 15 lines of fraction code jumped from 0 to **230 out of 360 right (63.9%)**.
 
-Because those 360 questions come from only 36 distinct sentence templates, the statistical error bars across the template-level classifiers are wide. With 36 phrasings, none of the pairwise gaps among `gzip` (63.9%), mean-pooled `GPT-2` (63.9%), 4-span `GPT-2` (68.7%), and the adapted `JEPA` reader (74.6%) reach statistical significance (the 95% paired bootstrap interval for 4-span `GPT-2` minus `gzip` spans -11.5 to +19.9 percentage points). What clears noise unambiguously at this sample size is the gap between having an exact calculator and leaving `GPT-2` to do two-digit fraction math inside its weights (0/360).
+Because those 360 questions come from only 36 distinct sentence templates, the gaps among the top four classifiers (`gzip`, plain `GPT-2` features, split-position `GPT-2` features, and the adapted reader) are too small to separate cleanly from chance at this sample size. What stands out unmistakably is the gap between using an exact calculator and asking `GPT-2` to do two-digit fraction math inside its weights (zero right out of 360).
 
 <figure class="wsp-fig">
   <img src="/blog/when-nine-seconds-of-bytes-beat-fifty-million-weights/fig_byte_hybrid_track23_roles.png" alt="Exact fraction math and unseen phrasing results across bytes, weights, and hybrids" loading="lazy" />
@@ -91,13 +84,13 @@ Yet one plain-English sentence defeated every zero-weight byte classifier and ev
 
 Notice why it stumped them. The words `"is left"` sit right next to the first fraction (`61/83`), while `"once 12/97 has been used"` tucks the subtracted piece into a trailing clause at the end. Any model that averages word vectors into flat buckets instead of translating the sentence step by step into a small program misreads which fraction got spent.
 
-On these benchmarks, each medium won only its own task: a 17.15-second zero-weight phrase index beat GPU fine-tuning on unseen textbooks (1.67 versus 1.81 bits per byte) and pushed `GPT-2` to 0.96 bits per byte, 15 lines of exact fraction code lifted `GPT-2` from 0/360 to roughly 230 to 270 out of 360 when paired with a small linear translator (2,307 weights; wide confidence intervals at 36 phrasings), and neural weights remained necessary whenever the right answer depended on words 20 tokens earlier (97.2% versus 70.0%) or unfamiliar vocabulary like *minuend* and *subtrahend* (7/7 seeds versus 0/3 on the 4-span run).
+On these benchmarks, each medium won only its own task: a 17-second zero-weight phrase index beat fine-tuning on unseen textbooks and improved `GPT-2` without changing a single weight, 15 lines of exact fraction code rescued `GPT-2` from zero right on two-digit fraction problems, and neural weights stayed necessary whenever the right clue sat earlier in the sentence or depended on unfamiliar words like *minuend* and *subtrahend*.
 
 ---
 
-### Reproducibility & Technical Notes
+### Notes & References
 
-The textbook benchmark evaluated 180 training chapters (21,758,253 UTF-8 bytes), 5 validation chapters, and 5 unseen test chapters (81,920 UTF-8 bytes across 320 blocks) from verified `CC BY 4.0` OpenStax college textbooks, plus an expanded byte-table scaling check over 62,560,000 UTF-8 bytes (377.51 MB RAM, 19,292,490 stored byte-context entries). Arithmetic benchmarks evaluated 12 locked fraction questions from Leonhard Euler's 1828 *Elements of Algebra* ([Internet Archive `elementsofalgebr00eule`](https://archive.org/details/elementsofalgebr00eule)) and 360 held-out fraction word problems (36 unseen wordings × 10 novel fraction pairs across 7 random seeds: 11, 22, 33, 44, 55, 66, 77).
+The textbook benchmark tested unseen chapters from open `CC BY 4.0` OpenStax college courses alongside a larger mixed-genre byte table combining textbooks, nineteenth-century science books, and short stories. The arithmetic tests used twelve fraction questions from Leonhard Euler's 1828 *Elements of Algebra* ([Internet Archive `elementsofalgebr00eule`](https://archive.org/details/elementsofalgebr00eule)) and fresh two-fraction word problems across held-out sentence templates.
 
 - Jiacheng Liu et al., [*Infini-gram: Scaling Unbounded n-gram Language Models to a Trillion Tokens* (arXiv:2401.17377)](https://arxiv.org/abs/2401.17377)
 - Zhiying Jiang et al., [*"Low-Resource" Text Classification: A Parameter-Free Classification Method with Compressors* (arXiv:2212.09410)](https://arxiv.org/abs/2212.09410)

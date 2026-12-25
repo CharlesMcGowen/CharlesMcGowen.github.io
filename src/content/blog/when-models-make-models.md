@@ -70,7 +70,7 @@ One last control showed the biggest limit of single-pass document-to-weight add-
 ## Where to read next
 
 - Plain-English story on raw byte tables vs. neural weights: [When Nine Seconds of Raw Bytes Beat Fifty Million Trained Weights](/blog/when-nine-seconds-of-bytes-beat-fifty-million-weights/)
-- Full numbers, benchmark methodology, and verification details: [Generating Model Weights from Latent Vectors](/blog/generating-model-weights-from-latent-vectors/) and [Writing Neural Network Weights Directly](/blog/reading-a-printed-neural-network/)
+- Companion walkthroughs: [Generating Model Weights from Latent Vectors](/blog/generating-model-weights-from-latent-vectors/) and [Writing Neural Network Weights Directly](/blog/reading-a-printed-neural-network/)
 - OpenAI's original report: [A sonnet for another machine](https://openai.com/index/surprising-agent-behavior-in-eim1/)
 - Related papers: [HyperNetworks](https://arxiv.org/abs/1609.09106), [Git Re-Basin](https://arxiv.org/abs/2209.04836), [TinyStories](https://arxiv.org/abs/2305.07759), [Text-to-LoRA](https://arxiv.org/abs/2506.06105), [Doc-to-LoRA](https://arxiv.org/abs/2602.15902), and [Derehag's Doc-to-LoRA Analysis](https://arxiv.org/abs/2611.30825)
 - Companion `.safetensors` packages (staged locally under MIT license; public upload pending)
