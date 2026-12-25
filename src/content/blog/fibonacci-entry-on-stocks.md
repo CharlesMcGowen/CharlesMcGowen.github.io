@@ -5,6 +5,10 @@ pubDate: 2026-12-22
 tags: ["Python", "Notes"]
 ---
 
+<figure class="wsp-fig">
+  <img src="/blog/fibonacci-entry-on-stocks/hero_fibonacci_dice.jpg" alt="Editorial illustration of a brushed-brass golden spiral curve and two tumbling ivory dice converging onto the same ascending slate-teal and mint architectural terraces." />
+</figure>
+
 In the [last post](/blog/backtesting-a-viral-fibonacci-entry/) I tested a trading reel's Fibonacci pullback rule on crypto. It lost money, even before fees. That says nothing about stocks, so I ran the same rule on the S&P 500.
 
 This time it made money. On the daily chart, the average trade gained 2.09% after costs. If I had stopped there, I could have written a very different post.
@@ -81,3 +85,20 @@ Some of that movement is chance. But every fix I could make moved the result awa
 So across both tests, the rule lost money on crypto and added nothing clear on stocks. Before you trust a green backtest, check its prices, ask which companies are missing, and make it race a random one.
 
 *This is a write-up of an experiment with simulated trades, not financial advice.*
+
+
+<style>
+  .wsp-fig {
+    margin: 1.4rem 0;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: .75rem;
+  }
+  .wsp-fig img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 6px;
+  }
+</style>

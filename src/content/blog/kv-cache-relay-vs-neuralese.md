@@ -5,6 +5,10 @@ pubDate: 2026-12-11
 tags: ["AI & Systems", "Python"]
 ---
 
+<figure class="wsp-fig">
+  <img src="/blog/kv-cache-relay-vs-neuralese/hero_kv_relay.jpg" alt="Editorial illustration of two matching cream-and-brass lighthouses exchanging a single glowing mint and gold crystal prism along a horizontal beam beneath a faint arc of scattered paper planes." />
+</figure>
+
 Multi-agent pipelines normally pass plain text between calls. A planner reads a problem and writes a sketch. Then a proposer reads the exact same problem plus that sketch and writes an answer. Across *k* agents, you re-tokenize and re-prefill the shared prompt *k* times.
 
 I tested whether passing the planner's KV cache (`past_key_values`) straight to the proposer cuts token cost and dollar cost, and whether both paths produce the same output. People often pitch this as "neuralese."
@@ -82,3 +86,20 @@ At 0.5B and 3.8B, neither arm emits compiling Lean 4 proofs reliably, so I have 
 These numbers only cover two calls to the same base model. Cross-model KV handoffs need trained projection layers and belong in a separate test. And claiming continuous latent thoughts beat text chain-of-thought requires training with hidden-state feedback, then beating both text CoT and a learned pause-token control on held-out tasks.
 
 Turn on prefix caching if your stack re-prefills shared prompts on every hop. Watch the cross-node bandwidth bill, and call it what it is.
+
+
+<style>
+  .wsp-fig {
+    margin: 1.4rem 0;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: .75rem;
+  }
+  .wsp-fig img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 6px;
+  }
+</style>

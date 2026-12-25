@@ -5,6 +5,10 @@ pubDate: 2026-12-15
 tags: ["AI & Systems", "Security", "Python"]
 ---
 
+<figure class="wsp-fig">
+  <img src="/blog/context-firewalls-and-pre-spawn-admission-control/hero_admission_gate.jpg" alt="Editorial illustration of a symmetrical brushed-brass sluice vault holding back a swirling wave of coral and parchment scrolls on the left while a single glowing mint envelope glides through on the right." />
+</figure>
+
 On December 5, 2026, an unguarded multi-agent run ate **53.34 million tokens across 13 sessions**. Roughly 40.7% went to duplicate read-only audits and no-ops. The actual target job needed 0 paid provider calls.
 
 When I pulled the traces, the model was not the problem. Three plain bugs caused the blowup.
@@ -79,3 +83,20 @@ I packaged the admission gate as a zero-dependency Python `sqlite3` WAL library 
 - Greshake et al. (2023), [Not what you've signed up for: Indirect Prompt Injection (arXiv:2302.12173)](https://arxiv.org/abs/2302.12173)
 - IETF, [RFC 8785: JSON Canonicalization Scheme (JCS)](https://datatracker.ietf.org/doc/html/rfc8785)
 - SQLite, [Write-Ahead Logging documentation](https://www.sqlite.org/wal.html)
+
+
+<style>
+  .wsp-fig {
+    margin: 1.4rem 0;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: .75rem;
+  }
+  .wsp-fig img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 6px;
+  }
+</style>

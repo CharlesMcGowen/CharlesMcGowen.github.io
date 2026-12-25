@@ -5,6 +5,10 @@ pubDate: 2026-12-15
 tags: ["AI & Systems", "Python"]
 ---
 
+<figure class="wsp-fig">
+  <img src="/blog/what-keeps-two-rings-apart/hero_two_rings.jpg" alt="Editorial illustration of two ornate brushed-brass circular rings dotted with gold, mint, and lavender beads, separated by a translucent crystalline barrier with coral-lit edges." />
+</figure>
+
 Picture a ring of *n* sites numbered 0 through *n* - 1. Each site holds 0, 1, or 2 chips, giving 3^*n* total configurations. One reversible move applies.
 
 A split takes a site holding 2 chips and hands 1 chip to each neighbor, as long as neither neighbor already sits at 2. A merge runs it backwards: pull 1 chip from each neighbor onto an empty site between them. In short, any triple (a, 2, b) with a ≤ 1 and b ≤ 1 steps to (a + 1, 0, b + 1) and back.
@@ -337,3 +341,20 @@ On the transfer side, strict verification punishes any single flipped bit. Two o
 - Björner, Lovász, and Shor (1991), [Chip-firing games on graphs, *European Journal of Combinatorics* 12(4): 283–291](https://doi.org/10.1016/S0195-6698(13)80111-4)
 - de Moura and Ullrich (2021), [The Lean 4 Theorem Prover and Programming Language, CADE-28](https://lean-lang.org/papers/lean4.pdf)
 - Related: [Testing 'Neuralese' for Multi-Agent Token Costs: What I Measured](/blog/kv-cache-relay-vs-neuralese/)
+
+
+<style>
+  .wsp-fig {
+    margin: 1.4rem 0;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: .75rem;
+  }
+  .wsp-fig img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 6px;
+  }
+</style>

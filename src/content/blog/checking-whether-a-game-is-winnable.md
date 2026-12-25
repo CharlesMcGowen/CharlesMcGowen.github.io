@@ -5,6 +5,10 @@ pubDate: 2026-12-24
 tags: ["AI & Systems", "Python"]
 ---
 
+<figure class="wsp-fig">
+  <img src="/blog/checking-whether-a-game-is-winnable/hero_winnable_game.jpg" alt="Editorial illustration of an isometric miniature game level with terraced rooftops, a brass bridge, a glowing safe path, a coral dead-end branch, and a hovering brass drafting compass and plumb-bob." />
+</figure>
+
 Imagine playing a video game where new levels can be remixed automatically or suggested by an AI. If a rooftop jump is slightly too wide, a chasing hazard moves a fraction too fast, or a puzzle burns your last unit of fuel one stop away from home, you can play for ten minutes before discovering the level is impossible to finish.
 
 Playing every new level by hand takes hours, and human testers naturally follow sensible paths while missing the strange detours real players try. Across a group of small offline games, checking whether a level actually works grew through three stages: fast-forwarding playthroughs in the background, proving levels have no inescapable traps with an open-source proof checker called [Lean 4](https://lean-lang.org/), and attaching rule checks straight to runnable code with [Rattle](https://github.com/anthropics/rattle).
@@ -65,3 +69,20 @@ To keep an automated assistant from grading its own homework, a small outer gate
 1. Before the compiler starts, a fast check verifies the digital fingerprint of the frozen rule files and blocks any shortcut flags that turn off proof checking.
 2. After a proof passes, the gate runs a **deliberate sabotage check** (known as mutation testing) to make sure the alarm itself works. It temporarily loosens one rule in memory, such as raising a level-change cap past what is permitted, and runs the checker again. If the checker fails to reject the broken rule, the alarm is faulty and the build fails.
 3. Finally, the gate compares the proven rule word-for-word against the live Rust or Python code and writes a plain receipt listing three separate things: what was proven, what was tested by background playthroughs, and what still relies on human judgment, since no compiler can prove a game is actually fun.
+
+
+<style>
+  .wsp-fig {
+    margin: 1.4rem 0;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: .75rem;
+  }
+  .wsp-fig img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 6px;
+  }
+</style>
