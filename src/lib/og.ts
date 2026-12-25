@@ -1,4 +1,22 @@
 import sharp from 'sharp';
+import fs from 'node:fs';
+import path from 'node:path';
+
+export function findPostHeroPath(slug: string): string | null {
+  const dir = path.join(process.cwd(), 'public', 'blog', slug);
+  if (!fs.existsSync(dir)) return null;
+  const hero = fs
+    .readdirSync(dir)
+    .find((name) => /^hero_.*\.(?:jpe?g|png|webp)$/i.test(name));
+  return hero ? path.join(dir, hero) : null;
+}
+
+export async function renderHeroOgPng(heroPath: string): Promise<Buffer> {
+  return sharp(heroPath)
+    .resize(1200, 630, { fit: 'cover', position: 'centre' })
+    .png()
+    .toBuffer();
+}
 
 const TAG_COLOR: Record<string, string> = {
   Security: '#ffada1',
