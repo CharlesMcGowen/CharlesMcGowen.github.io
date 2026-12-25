@@ -1,91 +1,92 @@
 ---
 title: "I Backtested a Viral Fibonacci Entry on Crypto. Random Picks Did Better."
-description: "A trading reel says to buy the 0.618 to 0.786 pullback. I tested it on nine months of crypto prices from Kraken: 8,882 simulated trades, about 30% won, and a loss before fees."
+description: "A short trading video says to buy the pullback into a Fibonacci zone. I tested every setup on nine months of Kraken crypto prices. It lost before fees and trailed random picks."
 pubDate: 2026-12-21
 tags: ["Python", "Notes"]
 ---
 
-A trading reel came across my feed with a neat four-step recipe. Don't chase a rally. Wait for price to fall back to a Fibonacci "discount" zone, buy the bounce, and aim above the old high.
+<figure class="wsp-fig">
+  <img src="/blog/backtesting-a-viral-fibonacci-entry/hero_crypto_fib.jpg" alt="Editorial illustration of a brushed-brass spiral curve falling through a gold-rimmed glass band while plain ivory and brass cubes rest higher along a calm mint line." />
+</figure>
 
-It looks great on a chart that has already happened. I wanted to know what happens when you take every setup, not just the pretty one, so I tested it on nine months of real cryptocurrency prices from the Kraken exchange. No stocks were involved.
+A short trading video came across my feed with a neat four-step recipe. Skip chasing a rally. Wait for the price to drop into a Fibonacci "discount" zone, buy the bounce, and sell above the old high.
 
-It lost money on both chart sizes I tried. It lost before fees, and it did worse than buying randomly chosen cryptocurrencies at the same moments.
+The pattern looks convincing on a chart after the move already happened. I wanted to see what happens when you take every setup instead of only the flattering examples, so I tested it across nine months of cryptocurrency prices on the Kraken exchange.
 
-## The rule
+It lost money on both chart speeds I tried. It lost before fees, and it did worse than buying randomly chosen coins at the exact same moments.
 
-<img src="/blog/backtesting-a-viral-fibonacci-entry/setup.svg" alt="Diagram of the setup: price climbs from a swing low to a swing high, falls back into the zone between 0.618 and 0.786, then a strong rising candle triggers the buy. The stop sits below the swing low and the target above the swing high." style="width:100%;height:auto;" />
+## Turning the video into one fixed rule
 
-The idea is called an "optimal trade entry," or OTE:
+<figure class="wsp-fig">
+  <img src="/blog/backtesting-a-viral-fibonacci-entry/setup.svg" alt="Diagram of the setup: price climbs from a swing low to a swing high, pulls back into the Fibonacci zone roughly three-fifths to four-fifths of the way down, then a strong rising candle triggers a buy with a stop below the low and a target above the high." />
+  <figcaption>The four-step pullback pattern: wait for a clear climb, let price dip back into the shaded Fibonacci zone, enter on a strong rising candle, and place the stop below the start and the target above the peak.</figcaption>
+</figure>
 
-1. Find a strong climb from a swing low to a swing high.
-2. Mark the zone where price has given back 61.8% to 78.6% of that climb.
-3. Wait for price to drop into the zone and close with a strong rising candle.
-4. Put the stop below the swing low and the target above the swing high.
+Traders often call this an "optimal trade entry." Price makes a sharp move upward, drops back roughly two-thirds to four-fifths of that climb, and then prints a strong rising candle. You buy there, put a safety exit just below the bottom of the original climb, and aim slightly above the old high. If neither exit triggers within a hundred candles, you close the trade anyway.
 
-The reel gives the 0.50, 0.618 and 0.786 levels. It doesn't say what counts as a strong climb or a strong candle, and code needs numbers. I picked mine before looking at any results:
-
-- **Strong climb:** at least 5%, and at least four times the coin's recent average candle range.
-- **Strong candle:** the body is at least half the candle, and it closes in the top third.
-- **Stop:** 5% of the climb's height below the swing low.
-- **Target:** 27% of the climb's height above the swing high.
-- **Time limit:** sell after 100 candles if neither is hit.
-
-The entry check comes down to a few lines:
-
-```python
-height = top - low
-near, far, half = top - 0.618 * height, top - 0.786 * height, top - 0.50 * height
-
-strong = close - open_ >= 0.5 * (high_ - low_) and high_ - close <= (high_ - low_) / 3
-buy = strong and low_ <= near and far <= close < half
-```
+The video leaves vague parts up to guesswork, like how big a climb counts as "strong" and what counts as a strong candle. Software needs firm boundaries, so I locked down plain rules before running the test. A climb had to jump at least five percent and span at least four times the coin's recent typical candle height. A trigger candle had to finish near its top with a solid body covering at least half its full height. The safety stop sat just underneath the swing low, and the profit target sat roughly a quarter of the climb above the swing high.
 
 ## Keeping the test honest
 
-Backtests are easy to fool yourself with, so I fixed a few things up front:
+Backtests are easy to flatter by accident, so I added five guardrails up front.
 
-- **Every active coin.** I used every dollar-priced coin on Kraken with at least $250,000 traded in the previous 24 hours, from January to September 2026. I left out stablecoins and regular currencies.
-- **No peeking.** A swing high only counts once three later candles confirm it, and each buy happens at the next candle's first trade.
-- **Real costs.** Each side pays a 0.8% fee plus 0.1% for the spread.
-- **A luck check.** For every trade, I also bought a random active coin at the same moment with the same stop and target distances, and repeated that 100 times.
-- **One run.** I wrote down the rules and the pass mark first, scored it once, and didn't tune anything afterward.
+- Every dollar-priced coin on Kraken with meaningful daily trading volume (at least \$250,000 over the prior day) stayed in the pool from January through September 2026, skipping stablecoins and regular currencies.
+- No future peeking was allowed: a peak only counted after three later candles confirmed it, and every purchase filled at the open of the following candle.
+- Each buy and sell paid realistic exchange fees and spread costs.
+- Every real trade raced a luck baseline that bought a random active coin at the same moment with matching stop and target distances, repeated one hundred times.
+- Rules and pass criteria were written down once beforehand with no tweaking afterward.
 
-I also ran the code on made-up prices. It didn't find an edge in pure noise, and it did find one I planted.
+To double-check the test harness itself, I also ran it on fake random prices and on prices with a planted winning pattern. It found zero edge in pure noise and caught the planted edge cleanly.
 
-## The result
+## What happened across nearly nine thousand trades
 
-| | 1-hour chart | 15-minute chart |
-| --- | ---: | ---: |
-| Trades | 2,746 | 6,136 |
-| Won after costs | 31% | 29% |
-| Average per trade, before costs | -0.65% | -0.31% |
-| Average per trade, after costs | **-2.42%** | **-2.09%** |
-| Random coins, after costs | -1.94% | -1.87% |
-| Random runs the rule beat | 0 of 100 | 0 of 100 |
+Across the nine months, the rule triggered 2,746 trades on one-hour charts and 6,136 trades on fifteen-minute charts. Before reading the outcome, take a guess: how often did a trade finish in profit after costs?
 
-Cheaper fees would not have saved it. The average trade lost money before any costs, in all three quarters and on both charts.
+**Roughly three trades out of ten won.**
 
-## Why it looks so good in a video
+Even more telling, the average trade lost money *before* paying a single cent in fees or spread on both chart sizes and in all three calendar quarters. After trading costs, the gap widened further. Cheaper fees would not have rescued the strategy. On both one-hour and fifteen-minute charts, picking random coins at the exact same times beat the rule in all one hundred comparison runs.
 
-Here is how the 1-hour trades ended:
+## Why the winners look so convincing in a video
 
-| How it ended | Share of trades | Average after costs |
-| --- | ---: | ---: |
-| Hit the target | 21% | +12.5% |
-| Hit the stop | 49% | -7.7% |
-| Ran out of time | 30% | -4.3% |
+Breaking down the one-hour trades explains why this setup keeps showing up online.
 
-About one trade in five really does look like the reel, with a 12% win at the end. That is the one you screenshot. Nearly half go straight through the "discount" to the stop, and nobody makes a video about those.
+Roughly one trade in five really does play out just like the video, climbing all the way to the target for a gain around twelve percent after costs. That clean winner gets screenshotted and shared. Nearly half of the trades drop straight through the "discount" zone into the safety stop, losing almost eight percent on average, and the remaining three in ten drift sideways until the hundred-candle clock expires at a smaller loss.
 
-The wins are bigger than the losses, which is the "defined risk, clean target" pitch. They just don't happen often enough to pay for the rest.
+Winning trades are bigger than losing trades, which is the core pitch behind clean risk-to-reward charts. They simply did not show up often enough to pay for everything else.
 
-## What this doesn't prove
+## What this test cannot prove
 
-- **It's my reading of the rule.** Someone else might define a strong climb or a strong candle differently. I didn't try other versions, because if you try enough settings on the same nine months, one of them will look good by luck.
-- **It's one market and one period.** This was crypto on Kraken in 2026. It says nothing direct about stocks, forex, or other years. I tested stocks separately in [the follow-up](/blog/fibonacci-entry-on-stocks/).
-- **I had used these months before**, to test other ideas. That matters more for a pass than a fail, but a pass would have needed fresh data.
-- **A person might skip some setups.** That could help or hurt. If someone says it helps, ask for every trade they took and not just the winners.
+This covers one written interpretation of the video across one exchange and one nine-month period in 2026. Another trader might define a strong climb or candle differently, though trying dozens of variations on the same months usually creates a lucky winner by accident. I had also used these same nine months for earlier tests, which matters less for a failure than it would for a passing claim. A human trader might choose to skip weaker setups, though anyone claiming skill needs to show every trade taken rather than only the winners.
 
-If a strategy comes with a chart but no trade count, no fees, and no losing trades, the chart isn't evidence yet. Take every setup, charge the fees, and compare it with luck.
+I ran the exact same rule on decades of S&P 500 stock data next in [the follow-up test](/blog/fibonacci-entry-on-stocks/).
+
+If a trading pitch offers a clean screenshot with no full trade log, no fees, and no losing streaks, treat the screenshot as an illustration rather than proof.
 
 *This is a write-up of an experiment with simulated trades, not financial advice.*
+
+## Sources
+
+- Historical spot market data collected from [Kraken](https://www.kraken.com/) covering January to September 2026 (simulated execution only).
+- Follow-up experiment on stocks: [The Fibonacci Entry Made Money on Stocks. So Did Picking at Random.](/blog/fibonacci-entry-on-stocks/)
+
+<style>
+  .wsp-fig {
+    margin: 1.4rem 0;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: .75rem;
+  }
+  .wsp-fig img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 6px;
+  }
+  .wsp-fig figcaption {
+    margin-top: .65rem;
+    font-size: .88rem;
+    line-height: 1.45;
+    color: var(--muted);
+  }
+</style>

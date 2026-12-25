@@ -1,6 +1,6 @@
 ---
 title: "The Fibonacci Entry Made Money on Stocks. So Did Picking at Random."
-description: "I ran the same viral Fibonacci rule on S&P 500 stocks: 18,447 simulated trades, a profit on both charts, and almost the same profit from random picks."
+description: "I ran the same viral Fibonacci pullback rule on twenty years of S&P 500 stocks. It turned a profit on both charts, and random picks bought at the same times earned almost the same amount."
 pubDate: 2026-12-22
 tags: ["Python", "Notes"]
 ---
@@ -9,83 +9,66 @@ tags: ["Python", "Notes"]
   <img src="/blog/fibonacci-entry-on-stocks/hero_fibonacci_dice.jpg" alt="Editorial illustration of a brushed-brass golden spiral curve and two tumbling ivory dice converging onto the same ascending slate-teal and mint architectural terraces." />
 </figure>
 
-In the [last post](/blog/backtesting-a-viral-fibonacci-entry/) I tested a trading reel's Fibonacci pullback rule on crypto. It lost money, even before fees. That says nothing about stocks, so I ran the same rule on the S&P 500.
+In the [previous post](/blog/backtesting-a-viral-fibonacci-entry/), a popular video's Fibonacci pullback rule lost money on crypto even before fees. Crypto is a different market, so I ran the exact same rule on S&P 500 stocks.
 
-This time it made money. On the daily chart, the average trade gained 2.09% after costs. If I had stopped there, I could have written a very different post.
+This time it made money. On daily charts, the average trade ended up roughly two percent ahead after trading costs. Stopping right there would have made for a flattering chart.
 
-Then I looked at what random stocks did.
+Then I compared it against buying random stocks at the same moments.
 
-## Same rule, different market
+## Same rule, much longer market history
 
-The rule didn't change. Wait for a strong climb, let price give back 61.8% to 78.6% of it, and buy when a strong rising candle closes in that zone. The stop goes below the start of the climb, and the target goes above its top. Every number is the one I used for crypto.
+Every piece of the rule stayed identical to the crypto run. Wait for a sharp climb, let price pull back roughly two-thirds to four-fifths of the way, buy a strong rising candle, set the stop just below the low, and aim just above the old high.
 
-What did change is the setting:
+The stock universe covered 606 companies that belong to the S&P 500 now or belonged at some point since 2006, counting each company only during the dates it actually sat inside the index. Daily price history spanned from 2006 through December 2026, and one-hour history started in January 2024. Since commissions are zero for retail stocks today, each side paid only a tiny spread cost. For every trade the rule took, a luck check bought a random eligible stock at that exact moment with the same stop and target distances, repeated one hundred times.
 
-- **Stocks:** 606 companies that are in the S&P 500 now or were at some point since 2006. Each one only counts for the dates it was in the index.
-- **Prices:** daily candles from 2006 to December 2026, and 1-hour candles from January 2024.
-- **Costs:** no commission, plus 0.05% for the spread on each side.
-- **Random picks:** for every trade, a random stock bought at the same moment, with the same stop and target distances, repeated 100 times.
+Because the stock market generally drifted upward over those twenty years, turning a profit on its own proves very little. Before running the code, I set the pass bar higher: the rule had to beat almost every random comparison run.
 
-I also raised the bar before running it. Stocks mostly went up over these years, so making money isn't enough to pass. The rule had to clearly beat the random picks too.
+## Racing a rising market
 
-## The result
+Across the full history, the rule fired just over 10,000 daily trades and roughly 8,400 one-hour trades. Less than half won on either chart: around forty-five out of a hundred on daily candles, and forty out of a hundred on hourly candles.
 
-| | Daily chart | 1-hour chart |
-| --- | ---: | ---: |
-| Trades | 10,063 | 8,384 |
-| Won after costs | 45% | 40% |
-| Average per trade, after costs | **+2.09%** | **+0.23%** |
-| Random stocks, after costs | +1.97% | +0.25% |
-| What the rule added | +0.12% | -0.02% |
-| Random runs the rule beat | 88 of 100 | 31 of 100 |
+On the one-hour chart, random picks earned slightly *more* per trade than the rule, leaving the Fibonacci setup ahead of only 31 out of 100 random runs. On the daily chart, the rule averaged roughly two percent per trade while random picks earned almost the same return, leaving a sliver too small to separate from luck. It beat 88 of 100 random runs and missed the pass bar.
 
-On the 1-hour chart, random picks did slightly better than the rule. On the daily chart, the rule came out 0.12% per trade ahead. That is too small to tell apart from luck, and it missed the pass mark of beating at least 97.5% of the random runs.
+<figure class="wsp-fig">
+  <img src="/blog/fibonacci-entry-on-stocks/art_rising_staircase.jpg" alt="Editorial illustration of a thin brass spiral ribbon and an ordinary ivory cube climbing side by side up the exact same ascending mint architectural staircase." loading="lazy" />
+  <figcaption>When the whole staircase rises for twenty years, a fancy entry rule and a random coin toss climb together. Checking the gap between them matters more than checking whether the profit line is green.</figcaption>
+</figure>
 
-Here is the daily chart split into periods:
+Splitting the daily chart into five-year stretches tells the same story. From 2006 to 2010 and from 2016 to 2020, the rule edged slightly ahead of random picks. From 2011 to 2015 and from 2021 to 2026, random picks edged slightly ahead of the rule. Both lines rose and fell together every step of the way.
 
-| Period | Rule | Random stocks |
-| --- | ---: | ---: |
-| 2006 to 2010 | +2.09% | +1.93% |
-| 2011 to 2015 | +2.13% | +2.16% |
-| 2016 to 2020 | +3.62% | +3.17% |
-| 2021 to 2026 | +1.05% | +1.07% |
+## A sneakier way to fool yourself
 
-The two columns rise and fall together. The rule was ahead in two periods and slightly behind in the other two. Most of what looks like skill is just the market going up.
+A green profit line looks far more persuasive than a losing one. You can point to more than ten thousand trades, steady gains in all four five-year periods, and realistic rules with no peeking. Every piece of that is true, and none of it shows the Fibonacci zone added meaningful value.
 
-## The trap
+In a rising market, asking whether a strategy made money is the wrong first question. Ask whether it beat doing the same trade without the signal.
 
-This is a more convincing way to be fooled than a strategy that loses. The daily backtest is green, it has thousands of trades, and it was profitable in all four periods. All of that is true, and none of it shows that the Fibonacci zone did anything.
+## Cleaning bad stock data made the result weaker
 
-"Did it make money?" is the wrong first question in a rising market. The better one is "Did it make more than doing the same thing without the signal?"
+I actually ran this study twice. The first pass only checked today's S&P 500 companies with basic price checks. On that draft, the daily rule beat 97 out of 100 random runs, which felt uncomfortably close to passing.
 
-## Checking the data made it look worse
+That near miss prompted a deeper audit of the historical data without touching a single line of the strategy rule. Four data bugs showed up right away.
 
-I ran this twice. The first run used only today's S&P 500 companies, with light checks on the prices. The daily rule beat 97 of 100 random runs, which looked like a near miss.
+- Two recycled ticker symbols stitched old unrelated companies onto modern ones; one older bank ticker jumped from roughly ten dollars to about a hundred and forty overnight in the joined series, creating a fake climb that never occurred.
+- Roughly two thousand hourly candles out of more than two and a half million reached outside their own day's recorded high or low, including a few dozen off by more than three percent and one off by nearly a third.
+- The hourly price files left out dividend payments, which I restored so returns matched daily history.
+- Limiting the list to current index members quietly dropped failing companies that fell out of the S&P 500; adding back 103 former members also required checking company names, since 31 retired tickers now belong to completely different firms.
 
-That bothered me, so I went back over the data without touching the rule. Here is what turned up:
+After fixing those data issues and scoring the exact same rule again, the daily lead slid from 97 of 100 random runs down to 88 of 100, and the hourly score dropped from 52 of 100 down to 31 of 100. Adding the missing former companies accounted for the biggest drop. Every single cleanup nudged the outcome further away from a real edge.
 
-- **Reused tickers.** Older hourly prices for `BNY` were for something trading around $10, not the bank that uses the ticker now at around $140. Joined together, they looked like a 13-fold jump that never happened. `DOC` had a quieter version of the same problem. I had already removed both before the first run.
-- **Impossible spikes.** An hourly price can't be higher than the high of the whole day. I checked every hourly candle against its daily one, and 2,011 of about 2.6 million fell outside the day's range. Most were tiny, but 57 were off by more than 3%, and the worst by 29%. I pulled those back to the day's range.
-- **Missing dividends.** The hourly prices left them out, so I added them.
-- **Missing companies.** Using today's list quietly skips the companies that shrank and got dropped. I added 103 former members that still have prices, and checked their names, because 31 old tickers now belong to someone else entirely.
+## What this test still leaves open
 
-Then I scored the same rule once more. The daily result slid from 97 of 100 to 88 of 100, and the 1-hour result from 52 to 31. On the daily chart, the missing companies mattered most. The rule was about 0.17% per trade ahead of random picks without them, and 0.12% ahead with them.
+Even after adding former members back, companies that went bankrupt or were bought out often disappear from free price databases. Back in 2007 I could only obtain prices for roughly three-fifths of the index, rising to nearly all of it by 2026. That inflates raw profit numbers across the board, though random picks receive the exact same lift, which makes the head-to-head race far more reliable than the raw gain.
 
-Some of that movement is chance. But every fix I could make moved the result away from the near miss, not toward it.
+Older daily prices rely on a single source without hourly cross-checks, the second run reused the same years rather than fresh data, and the one-hour history covers under three years. A very small real edge remains possible, just far too faint to claim from this record, and another person's written definition of a "strong candle" might behave differently.
 
-## What this doesn't prove
-
-- **The profits are still too high.** Companies that were bought out or went bankrupt mostly have no free price history. In 2007 I could only get prices for about 60% of the index, rising to 99% in 2026. The random picks get the same boost, so I trust the comparison more than the profit.
-- **Older daily prices have only one source.** I could compare daily with hourly prices only from 2024 on. As a rough check, leaving out trades that were open during a one-day move of more than 40% barely changed the daily result.
-- **The second run isn't new evidence.** It uses the same years as the first. It fixes the data but doesn't test the rule on anything fresh.
-- **A tiny edge is still possible.** This can't rule one out. It just isn't strong enough to claim.
-- **It's my reading of the rule.** The reel doesn't define a strong climb or a strong candle, so I had to. I didn't try other versions after seeing the results.
-- **The 1-hour history is short,** at just under three years.
-
-So across both tests, the rule lost money on crypto and added nothing clear on stocks. Before you trust a green backtest, check its prices, ask which companies are missing, and make it race a random one.
+Taken together, the viral rule lost money on crypto and barely matched random picking on stocks. Whenever you see a profitable backtest, check the price data, look for vanished companies, and race it against a blind pick.
 
 *This is a write-up of an experiment with simulated trades, not financial advice.*
 
+## Sources
+
+- Earlier crypto test using the same fixed rule: [I Backtested a Viral Fibonacci Entry on Crypto. Random Picks Did Better.](/blog/backtesting-a-viral-fibonacci-entry/)
+- Historical S&P 500 daily and hourly price series spanning 2006 through December 2026 (simulated execution only).
 
 <style>
   .wsp-fig {
@@ -100,5 +83,11 @@ So across both tests, the rule lost money on crypto and added nothing clear on s
     width: 100%;
     height: auto;
     border-radius: 6px;
+  }
+  .wsp-fig figcaption {
+    margin-top: .65rem;
+    font-size: .88rem;
+    line-height: 1.45;
+    color: var(--muted);
   }
 </style>

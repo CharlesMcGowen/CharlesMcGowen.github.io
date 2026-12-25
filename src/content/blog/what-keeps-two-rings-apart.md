@@ -1,6 +1,6 @@
 ---
-title: "What Keeps Two Rings Apart? Exact Census, Lean 4 Obstructions, and Two-Host Parity Transfer"
-description: "Exploring reversible chip-splitting on finite rings: Lean 4 obstruction proofs, an exact census across 797,148 states (n = 3..12), prefix-height collisions, and a two-host neural vs. text transfer test."
+title: "What Keeps Two Rings Apart? A Chip-Splitting Puzzle and a Tiny Text Test"
+description: "An interactive ring puzzle, a census across nearly eight hundred thousand board positions, machine-checked proofs in Lean 4, and a two-computer test where plain text beat a learned packet."
 pubDate: 2026-12-15
 tags: ["AI & Systems", "Python"]
 ---
@@ -9,13 +9,11 @@ tags: ["AI & Systems", "Python"]
   <img src="/blog/what-keeps-two-rings-apart/hero_two_rings.jpg" alt="Editorial illustration of two ornate brushed-brass circular rings dotted with gold, mint, and lavender beads, separated by a translucent crystalline barrier with coral-lit edges." />
 </figure>
 
-Picture a ring of *n* sites numbered 0 through *n* - 1. Each site holds 0, 1, or 2 chips, giving 3^*n* total configurations. One reversible move applies.
+Picture a circle of spots numbered clockwise around a ring. Each spot holds zero, one, or two chips. Only one reversible move is allowed.
 
-A split takes a site holding 2 chips and hands 1 chip to each neighbor, as long as neither neighbor already sits at 2. A merge runs it backwards: pull 1 chip from each neighbor onto an empty site between them. In short, any triple (a, 2, b) with a ≤ 1 and b ≤ 1 steps to (a + 1, 0, b + 1) and back.
+A split picks a spot with two chips and hands one chip to each neighbor, provided neither neighbor already holds two. Running the move backward merges one chip from each neighbor onto an empty spot between them.
 
-I wanted to know what keeps two rings apart. Is there one clean rule that decides reachability for any *n*?
-
-Below is what I proved in Lean 4, what turned up in an exact census through *n* = 12 (797,148 states), and what happened when I tested whether a 16-byte learned packet could carry a hidden parity rule between two hosts better than plain text.
+I wanted to know what keeps two ring setups permanently cut off from each other. Below is an interactive board you can test yourself, what showed up across nearly eight hundred thousand ring states, what Lean 4 confirmed automatically, and what happened when two machines tried to send a hidden ring rule as a tiny learned packet instead of plain text.
 
 ## Test any pair of rings
 
@@ -264,77 +262,44 @@ Type two equal-length strings of 0, 1, and 2 (length 3 to 16), or pick a preset.
   })();
 </script>
 
-## Two conserved numbers break down at n = 4
+## Two simple rules stop working at four spots
 
-Every legal move keeps two simple numbers unchanged: total chip count (Σ x_i) and weighted circular moment (Σ i · x_i mod *n*).
+Every legal move preserves two easy checks: the total number of chips on the ring, and a circular balance score calculated by adding up each chip's position around the circle.
 
-At *n* = 3, those two numbers separate all 17 connected components. At *n* = 4 they start missing splits. By *n* ≥ 6, one counterexample works for every ring size.
+On a tiny three-spot ring, those two checks sort all seventeen separate groups of reachable boards cleanly. Starting at four spots, cracks appear. By six spots and up, one single counterexample breaks those checks for every ring size.
 
-Start at 100100... (single chips at positions 0 and 3). Aim for 011000... (single chips at positions 1 and 2). Both states are legal. Both hold 2 chips total. Both share weighted sum 0 + 3 = 1 + 2 = 3 (mod *n*). Yet 100100... has no 2 to split and no empty site between two chips to merge. It sits frozen.
+Try the "Lean obstruction" preset in the board above. Start with single chips at positions 0 and 3 (`100100`). Aim for single chips at positions 1 and 2 (`011000`). Both boards are legal, both hold two chips, and both share the exact same balance score. Yet `100100` has no pair to split and no empty gap with chips on both sides to merge. It sits permanently frozen. I checked that proof inside Lean 4 with zero shortcuts or extra assumptions.
 
-I formalized the state space, move relation, and obstruction theorem in Lean 4 (v4.33.1, zero `sorry`, standard axioms `propext` and `Quot.sound` only):
+Even-sized rings lock down a third property. Every split pulls two chips off one spot and hands one to each neighboring spot of the opposite color (alternating around the ring). That means the even-or-odd count of chips sitting on even-numbered positions can never flip, a separate impossibility rule also confirmed in Lean 4 for a fourteen-spot ring.
 
-```lean
-theorem obstruction (n : Nat) (h : 6 ≤ n) :
-    legal n (chips 0 3) ∧ legal n (chips 1 2) ∧
-    count (chips 0 3) n = count (chips 1 2) n ∧
-    weight (chips 0 3) n % n = weight (chips 1 2) n % n ∧
-    ¬ Path n (chips 0 3) (chips 1 2)
-```
+## Counting nearly eight hundred thousand boards
 
-Even rings add a third lock. Every split removes 2 chips from one site and gives 1 to each neighbor of opposite parity, so chip-count parity on even-indexed sites (`evenMass x % 2`) never flips. I proved `RingLab.parityObstruction` for *n* = 14 in Lean 4 under the same standard axioms. If `evenMass x % 2 ≠ evenMass y % 2`, no path exists.
+To measure how fast the puzzle splinters, I counted every legal board from three spots up through twelve spots (797,148 configurations in total) and double-checked every group size with a second search algorithm.
 
-## An exact census through 797,148 states
+As rings grow, disconnected islands multiply fast. A three-spot ring splits into seventeen groups with nine frozen boards. A six-spot ring already has over two hundred groups and more than a hundred frozen boards. By twelve spots, there are nearly forty thousand separate groups (39,269) and more than thirteen thousand completely frozen boards.
 
-To see how wide the gap gets, I ran an exhaustive Union-Find census across *n* = 3 through *n* = 12 (797,148 states total) and cross-checked every component-size histogram with breadth-first search (`bfs_agrees = true` for every *n*).
+Total chips plus circular balance lumps all thirty-nine thousand groups into just 278 buckets. Adding a stronger shortcut rule based on running chip heights around the circle splits those into 4,735 buckets, a huge improvement that still misses thousands of splits. Starting at seven spots, the frozen pair `0220000` and `2002000` (try the "Height collision" button above) passes all three checks identically while remaining completely cut off from each other.
 
-I also tracked a stronger invariant: the prefix-height profile. Compute the running sums of x_i - 1 starting at 0 and drop the last sum. Let *k* = |Σ (x_i - 1)| be the absolute winding number. If *k* = 0, shift the minimum height to 0 and sort. If *k* > 0, reduce heights mod *k* and take the lexicographically smallest cyclic shift of residue counts. A split or merge swaps two adjacent heights (shifted by ±*k* across the seam), so this profile cannot change along a path.
+## Two machines, one hidden ring rule, and a tiny message
 
-| Ring size *n* | States (3^*n*) | Undirected edges | True components | Frozen states | Largest component | (total, moment) classes | + height profile classes | First height collision |
-| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :--- |
-| 3 | 27 | 12 | 17 | 9 | 3 | 17 | 17 | *none* |
-| 4 | 81 | 48 | 38 | 23 | 6 | 30 | 31 | 2200 vs. 0220 |
-| 5 | 243 | 180 | 88 | 53 | 10 | 47 | 70 | 02200 vs. 11110 |
-| 6 | 729 | 648 | 207 | 117 | 20 | 68 | 91 | 122000 vs. 211100 |
-| 7 | 2,187 | 2,268 | 491 | 255 | 42 | 93 | 275 | 0220000 vs. 2002000 |
-| 8 | 6,561 | 7,776 | 1,172 | 559 | 80 | 122 | 396 | 02200000 vs. 20020000 |
-| 9 | 19,683 | 26,244 | 2,811 | 1,233 | 180 | 155 | 861 | 022000000 vs. 200200000 |
-| 10 | 59,049 | 87,480 | 6,760 | 2,723 | 350 | 192 | 1,255 | 0220000000 vs. 2002000000 |
-| 11 | 177,147 | 288,684 | 16,286 | 6,009 | 770 | 233 | 4,238 | 02200000000 vs. 20020000000 |
-| 12 | 531,441 | 944,784 | 39,269 | 13,253 | 1,512 | 278 | 4,735 | 022000000000 vs. 200200000000 |
+I turned the fourteen-spot even-ring parity lock into a message-passing test between two computers, following up on [my cache handoff post](/blog/kv-cache-relay-vs-neuralese/).
 
-Fragmentation explodes fast. At *n* = 12, there are 39,269 connected components and 13,253 frozen single-state islands. Total plus moment collapses all 39,269 components into 278 buckets.
+By scrambling the numbering of the fourteen spots, the puzzle hid which spots shared the same alternating color. The sending machine studied fourteen move examples on over a thousand training scrambles and tried to tell a receiving machine the hidden color split for 256 brand-new scrambles (plus a rewired version keeping the same color pattern). One setup sent a 16-byte learned packet of floating-point numbers. The other sent a 14-byte plain text string of zeros and ones labeling each spot.
 
-Adding the prefix-height profile splits those 278 buckets into 4,735 (a 17× jump), yet it still merges unreachable states at every *n* ≥ 4. From *n* = 7 onward, the frozen pair 0220...0 and 20020...0 shares the exact same total, moment, and height profile while sitting completely disconnected.
+An independent referee checked whether the receiver's answer held across every legal move and spotted an impossible target hidden beside a valid one. Before running, the pass bar required clearing at least four out of five unseen tests on all three random training runs while clearly beating blank and scrambled noise.
 
-## Two hosts, one parity rule, and a 16-byte bottleneck
+<figure class="wsp-fig">
+  <img src="/blog/what-keeps-two-rings-apart/art_text_vs_packet.jpg" alt="Editorial illustration of two relay pedestals connected by two lanes: on top, crisp mint and cream beads glide straight through a golden arch; on the bottom, a blurry frosted coral crystal wobbles and sparks short of the arch." loading="lazy" />
+  <figcaption>A strict verifier leaves zero margin for a slightly blurry message. The crisp 14-byte plain text label passed every single run, while the 16-byte learned packet collapsed on two of three runs.</figcaption>
+</figure>
 
-Next I turned the *n* = 14 parity obstruction into a controlled test of learned latent messages vs. concise text, following up on [my KV-cache vs. "neuralese" benchmark](/blog/kv-cache-relay-vs-neuralese/).
+**The 16-byte learned packet failed the three-run test.** One random run hit a perfect score on both splits, while the other two collapsed to only 8 out of 256. The plain 14-byte text string was actually shorter than the learned packet and scored perfectly on every single run and split (1,536 out of 1,536 checks).
 
-I randomly relabeled a 14-site even ring to hide a bipartition (two-coloring) of the 14 indices. I trained on 1,024 partitions and evaluated on 256 unseen partitions (`primary`), plus a `remix` split that rewires those same 256 partitions onto a second ring with the same bipartition. Training stopped at 500 Adam steps on three seeds (17, 29, 43) with zero test-set tuning.
+## Two questions still left open
 
-The sender sees 14 split-delta examples on a GPU host and sends a 16-byte latent packet (7 neural scalars plus their mean in little-endian `float16`). The receiver decodes those scalars into a proposed subset of indices without seeing the adjacency graph or referee. An independent referee checks that the decoded subset keeps chip-count parity on all 14 move generators, and rejects the impossible target from two shuffled candidates (one reached in 32 legal moves, one built by moving a single chip to the opposite color).
+Even with chip count, circular balance, alternating parity, and running height combined, twelve-spot rings still hide over thirty-four thousand unresolved splits. There is still no single clean shortcut rule that decides reachability for every ring size.
 
-Before running, I set a pass bar: at least 80% certified cases on all three seeds, beating shuffled and blank packets under one-sided paired exact tests (Bonferroni-corrected over 3 seeds × 2 controls), with ≥ 90% retention on `remix`.
-
-| Seed | Split | Latent · 16 B | Shuffled | Blank | Concise text · 14 B | Full examples · 436 B | Exact symbolic |
-| ---: | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| 17 | primary | 8 / 256 (3.1%) | 0 / 256 | 0 / 256 | 256 / 256 (100%) | 256 / 256 | 256 / 256 |
-| 17 | remix | 8 / 256 (3.1%) | 0 / 256 | 0 / 256 | 256 / 256 (100%) | 256 / 256 | 256 / 256 |
-| 29 | primary | 8 / 256 (3.1%) | 0 / 256 | 0 / 256 | 256 / 256 (100%) | 256 / 256 | 256 / 256 |
-| 29 | remix | 8 / 256 (3.1%) | 0 / 256 | 0 / 256 | 256 / 256 (100%) | 256 / 256 | 256 / 256 |
-| 43 | primary | 256 / 256 (100%) | 0 / 256 | 0 / 256 | 256 / 256 (100%) | 256 / 256 | 256 / 256 |
-| 43 | remix | 256 / 256 (100%) | 0 / 256 | 0 / 256 | 256 / 256 (100%) | 256 / 256 | 256 / 256 |
-
-**The 16-byte latent channel failed the three-seed gate.** Only seed 43 passed, hitting 256/256 (*p* = 8.64 × 10⁻⁷⁸ against both shuffled and blank controls) with 100% retention on `remix`. Seeds 17 and 29 collapsed to 8/256 (3.1%).
-
-The 14-byte text string (a 14-character binary membership vector emitted before the bottleneck on the same examples) was both shorter (14 B vs. 16 B) and hit 100% on every seed and split. Rewiring partitions on `remix` gave identical scores on all three seeds.
-
-## Two questions still open
-
-At *n* = 12, total chips, circular moment, sublattice parity, and prefix-height profile still leave 39,269 - 4,735 = 34,534 unresolved component splits. I still do not have a complete necessary-and-sufficient invariant for the ring family.
-
-On the transfer side, strict verification punishes any single flipped bit. Two of three seeds died inside the 16-byte continuous bottleneck, while the explicit 14-byte string cleared 1,536/1,536 checks across every seed and split.
+On the communication side, strict verification punishes even a tiny error. When a hidden pattern fits inside fourteen plain characters, sending those characters beats squeezing it through a blurry learned bottleneck.
 
 ## References
 
@@ -356,5 +321,11 @@ On the transfer side, strict verification punishes any single flipped bit. Two o
     width: 100%;
     height: auto;
     border-radius: 6px;
+  }
+  .wsp-fig figcaption {
+    margin-top: .65rem;
+    font-size: .88rem;
+    line-height: 1.45;
+    color: var(--muted);
   }
 </style>

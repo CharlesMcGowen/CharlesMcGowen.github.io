@@ -1,6 +1,6 @@
 ---
 title: "Testing 'Neuralese' for Multi-Agent Token Costs: What I Measured"
-description: "Measuring KV-cache handoffs vs. text relays (-38.2% tokens, -23.9% cost), why it turned out to be prefix caching, three subtle traps, and what changes at scale."
+description: "Sharing a model's cache between two calls saves tokens and cost, yet turns out to be ordinary prefix caching rather than a secret neural language."
 pubDate: 2026-12-11
 tags: ["AI & Systems", "Python"]
 ---
@@ -9,84 +9,61 @@ tags: ["AI & Systems", "Python"]
   <img src="/blog/kv-cache-relay-vs-neuralese/hero_kv_relay.jpg" alt="Editorial illustration of two matching cream-and-brass lighthouses exchanging a single glowing mint and gold crystal prism along a horizontal beam beneath a faint arc of scattered paper planes." />
 </figure>
 
-Multi-agent pipelines normally pass plain text between calls. A planner reads a problem and writes a sketch. Then a proposer reads the exact same problem plus that sketch and writes an answer. Across *k* agents, you re-tokenize and re-prefill the shared prompt *k* times.
+Multi-agent setups normally pass plain text between calls. One model reads a problem and writes a rough sketch. A second call reads the exact same problem plus that sketch and writes the final answer. Across several handoffs, the system keeps paying to re-read the same opening pages over and over.
 
-I tested whether passing the planner's KV cache (`past_key_values`) straight to the proposer cuts token cost and dollar cost, and whether both paths produce the same output. People often pitch this as "neuralese."
+People sometimes pitch handing over a model's internal cache directly between calls as a shortcut called "neuralese." I tested whether that cuts token usage and cost, and whether both paths still produce the same answer.
 
-Spoiler: **this was plain prefix caching between two calls to the same model**, not learned "neuralese." Arm B sees the same context as Arm A without re-reading the shared prefix. SGLang RadixAttention, vLLM automatic prefix caching, and cached-input pricing tiers on hosted APIs already do this.
+Spoiler: **sharing a cache between two calls to the same model is ordinary prefix caching**, already built into serving tools like SGLang and vLLM as well as cached-input pricing tiers on hosted APIs.
 
-Still, running the test turned up real numbers, a benchmark bug, a decoding trap, and a network bandwidth wall worth writing down.
+Running the test still exposed three practical traps worth writing down: a prompt-boundary bug, surprising text drift from tiny rounding noise, and a network transfer wall once models grow larger.
 
-## How I set up the two arms
+## How the head-to-head test worked
 
-Both arms run the same planner pass over a shared context *C* (system instructions plus theorem statement) and emit a greedy 16-token sketch *s*. Only the proposer (capped at 64 output tokens) changes.
+Both setups ran the same opening call over a shared prompt (instructions plus a theorem statement) to produce a short sixteen-token sketch. Only the second call changed, capped at sixty-four output tokens.
 
-Arm A uses a text relay: it builds `[C, assistant: s, user: boundary prompt]` from scratch and prefills every token fresh. Arm B uses a KV relay: it keeps the planner's KV cache across the longest common prefix *L* shared with Arm A, then prefills only the short boundary delta (turn close plus handoff prompt). Both decode from the same effective context under the same chat template.
+In the text relay, the second call started completely fresh and re-read the whole prompt plus the sketch. In the cache relay, the second call kept the saved reading state across the shared opening text and processed only the short bridge separating the two turns.
 
-I ran the harness locally on `Qwen2.5-0.5B-Instruct` and `Phi-3-mini-4k-instruct` (3.8B) across 4 toy theorem prompts and 24 `miniF2F-lean4` statements (`valid` split, `:= sorry` stripped, at most 600 chars). Both ran on CPU in fp32 because the GPU was busy and my 7B to 8B checkpoints got damaged during an earlier disk-full event. Token counts do not depend on hardware. For dollar math I used \$0.15 per million input tokens, \$0.60 per million output tokens, and \$0.00 per GB for in-process KV handoff.
+I ran the comparison locally on two small open models (`Qwen2.5-0.5B-Instruct` and `Phi-3-mini-4k-instruct`) using four toy prompts and twenty-four short Lean 4 theorem statements from `miniF2F`. Both models ran on CPU because the graphics card was busy; token counts do not depend on hardware. Dollar estimates used simple sample rates where output tokens cost four times more than input tokens, with zero transfer charge inside one machine.
 
-## What the token meter actually showed
+<figure class="wsp-fig">
+  <img src="/blog/kv-cache-relay-vs-neuralese/art_bookmark_vs_thoughts.jpg" alt="Editorial illustration comparing three modes left to right: two heavy open books re-reading from page one, a glowing mint bookmark bridging cleanly to a slim leaflet, and a translucent sphere holding faint swirling mist threads." loading="lazy" />
+  <figcaption>Three distinct ideas that often get blended together: re-reading the shared prompt from scratch (left), bookmarking the shared prefix between calls to the same model (center), and feeding continuous hidden thoughts back inside a model (right).</figcaption>
+</figure>
 
-Here are the numbers for 24 `miniF2F` prompts on `Qwen2.5-0.5B`.
+## What the token meter actually dropped
 
-| Arm | Input tok | Output tok | Proposer re-prefill | KV payload | Cost ($) |
-| --- | --- | --- | --- | --- | --- |
-| Text relay | 6,132 | 1,695 | 3,545 | 0 B | 0.0019368 |
-| KV relay | 3,171 | 1,663 | 584 | 72.2 MB | 0.0014735 |
+On the twenty-four theorem prompts with the smaller model, both paths wrote roughly the same amount of new output text. Skipping nearly three thousand repeated input tokens cut total token volume by almost two-fifths (about thirty-eight percent) and lowered estimated cost by roughly a quarter (about twenty-four percent).
 
-Output lengths barely moved (1,695 vs. 1,663 tokens). Skipping **2,961 re-prefill tokens** cut total tokens by 38.2% and dollar cost by 23.9% compared to a no-cache text relay.
+Longer shared prompts produced bigger savings because there was more opening text to skip. Toy prompts saved less on both models. On the larger 3.8-billion-weight model, dollar savings lagged behind token savings because it wrote longer replies, and output tokens made up a bigger slice of the bill.
 
-| Model | Prompts | Tokens saved | Cost saved | Total KV payload |
-| --- | --- | --- | --- | --- |
-| `Qwen2.5-0.5B` | 4 toy | -35.5% | -15.6% | 3.45 MB (~0.86 MB/hop) |
-| `Phi-3-mini-3.8B` | 4 toy | -31.5% | -11.2% | 214.7 MB (~53.7 MB/hop) |
-| `Qwen2.5-0.5B` | 24 miniF2F | -38.2% | -23.9% | 72.2 MB (~3.0 MB/hop) |
+## Three surprises hidden behind the token savings
 
-Longer prompts saved more (-23.9% vs. -15.6% at 0.5B) because they shared more prefix to skip. On Phi-3, the dollar drop lagged the token drop because the 3.8B model wrote longer replies, and output tokens cost 4× more than input tokens here.
+In the very first draft of the benchmark, the cache relay skipped matching the exact turn-ending markers separating the planner's message from the next user prompt. Without that alignment, the second call quietly rambled longer and wiped out the savings. Aligning on the longest shared opening and processing the exact bridge fixed it. Always verify both sides read identical effective prompts.
 
-## My first cache handoff benchmark lied to me
+Second, across all twenty-four theorem prompts, **zero outputs matched word for word** between the two paths. That initially looked like a broken cache. Checking the raw next-word scores right at the handoff cleared it up: both paths agreed to roughly the fifth decimal place, matching the tiny drift you expect from ordinary floating-point rounding. Under greedy word-by-word picking, that minuscule nudge flips one close tie a few words in, and from there the two replies diverge. Comparing exact strings measures decoding sensitivity rather than cache correctness; a real checker such as a proof compiler belongs in that seat.
 
-In version one, I passed Arm B a raw cache without matching Arm A's chat turn-close boundary. Arm B quietly ran longer and turned the whole saving into junk data. Aligning on the longest common prefix and re-prefilling the exact boundary delta fixed it. Always check that both arms see byte-identical effective prompts.
+Third, in-process reuse costs nothing to transfer, whereas shipping a raw cache across a network scales up quickly with model depth and prompt length. Even at full precision, those short prompts meant roughly three megabytes per hop on the half-billion model and more than fifty megabytes per hop on the 3.8-billion model. On short prompts or slower links, shipping the cache across machines can cost more than just sending text and letting the receiver re-read it.
 
-## Zero exact-string matches looked like a broken cache
+## Prefix caching is not hidden-thought reasoning
 
-Across the 24 `miniF2F` prompts, Arm A and Arm B hit **0/24 exact-string matches** and a 0.35 mean token-Jaccard. At first I thought the handoff was corrupt.
+It helps to keep bookmarking separate from true latent reasoning systems like Meta's *Coconut*, which feed a model's internal states straight back in as silent thinking steps instead of words.
 
-Then I checked boundary logits on 6 probes. Mean `max |Δlogit|` at the handoff sat at 2.04 × 10⁻⁵, plain float rounding noise. Greedy `argmax` matched on 6/6 probes. Comparing an incremental cache against a single-pass batched prefill gave the same downstream Jaccard drift (0.332 vs. 0.330).
+Uncompressed prefix caching never changes a model's intelligence. It computes the same math faster by skipping repeated reading, though shrinking the cache too aggressively can hurt exact-symbol tasks such as code or proofs.
 
-The handoff matched numerically. Under greedy decoding, a 2 × 10⁻⁵ shift flips one tie-breaking token a few steps in, and the two replies split apart from there. Text equality tests decode chaos, not cache accuracy. A real verifier (like compiling Lean proofs) is the right check.
-
-## Sending raw KV caches over a network eats the savings
-
-In-process transfer costs \$0 per GB, so reuse wins outright. Over a network, payload size scales as `layers × kv_heads × head_dim × seq_len`. That is already ~3 MB per hop at 0.5B and ~54 MB per hop at 3.8B in full precision. On short contexts or pricey links, shipping the cache costs more than re-prefilling text. Any cross-node pitch needs that transfer break-even math.
-
-## Prefix caching vs. true latent reasoning at scale
-
-It helps not to lump prefix caching in with latent reasoning models like Meta's Coconut, which feed continuous hidden states back as thoughts.
-
-| Dimension | KV-cache relay / prefix caching at scale (32B–405B) | True latent reasoning ("neuralese") at scale |
-| --- | --- | --- |
-| Perplexity | Unchanged (Δ ≈ 0). Exact KV reuse computes the same attention as re-prefill. | Only defined on final discrete answer tokens; latent steps emit no tokens. |
-| Task accuracy | Unchanged when uncompressed. Never makes a model smarter; aggressive KV quantization or eviction can hurt exact-symbol tasks like code or Lean. | Mixed. Helps branching search tasks where continuous superposition beats linear text (Coconut jumped 77.5% → 97.0% on ProsQA), but still trails discrete CoT on exact math (34.1% vs. 42.9% on GSM8K). |
-| Cost & systems scaling | Large in-cluster savings as context (16K–32K+) and hop count grow; hits a cross-node bandwidth wall (hundreds of MB to GB per hop), which is why disaggregated serving relies on NVLink/RDMA. | Potentially fewer sequential decode steps, but requires curriculum/RL training and drops human-readable intermediate traces. |
+True hidden-thought reasoning tries something completely different. Published results on *Coconut* showed big gains on branching search puzzles (*ProsQA*) while still trailing plain step-by-step text reasoning on exact arithmetic (*GSM8K*). It can also shrink sequential steps once specially trained, at the cost of removing human-readable intermediate notes.
 
 ## Papers worth reading first
 
-If you want to go deeper, these cover each layer cleanly:
+- Multi-agent cache sharing: [LatentMAS (arXiv:2511.20639)](https://arxiv.org/abs/2511.20639) ([GitHub](https://github.com/Gen-Verse/LatentMAS)), [KVCOMM (arXiv:2510.12872)](https://arxiv.org/abs/2510.12872) ([GitHub](https://github.com/FastMAS/KVCOMM)), and [Cache-to-Cache / C2C (arXiv:2510.03215)](https://arxiv.org/abs/2510.03215) ([GitHub](https://github.com/thu-nics/C2C)).
+- Continuous latent reasoning: [Coconut (arXiv:2412.06769)](https://arxiv.org/abs/2412.06769).
+- Cache compression and streaming: [KVQuant (arXiv:2401.18079)](https://arxiv.org/abs/2401.18079), [KIVI (arXiv:2402.02750)](https://arxiv.org/abs/2402.02750), and [CacheGen (arXiv:2310.07240)](https://arxiv.org/abs/2310.07240).
+- Production prefix caching and serving: [RadixAttention / SGLang (arXiv:2312.07104)](https://arxiv.org/abs/2312.07104) and [Mooncake (arXiv:2407.00079)](https://arxiv.org/abs/2407.00079).
 
-- Multi-agent KV relay and latent sharing: [LatentMAS (arXiv:2511.20639)](https://arxiv.org/abs/2511.20639) ([GitHub](https://github.com/Gen-Verse/LatentMAS)), [KVCOMM (arXiv:2510.12872)](https://arxiv.org/abs/2510.12872) ([GitHub](https://github.com/FastMAS/KVCOMM)), and [Cache-to-Cache / C2C (arXiv:2510.03215)](https://arxiv.org/abs/2510.03215) ([GitHub](https://github.com/thu-nics/C2C)).
-- Continuous latent reasoning: [Coconut (arXiv:2412.06769)](https://arxiv.org/abs/2412.06769) (97.0% vs. 77.5% on ProsQA; 34.1% vs. 42.9% on GSM8K).
-- KV compression and streaming: [KVQuant (arXiv:2401.18079)](https://arxiv.org/abs/2401.18079), [KIVI (arXiv:2402.02750)](https://arxiv.org/abs/2402.02750), and [CacheGen (arXiv:2310.07240)](https://arxiv.org/abs/2310.07240), all under 0.1 perplexity loss at 3 to 4 bits or adaptive bitstream compression.
-- Production prefix caching and disaggregated serving: [RadixAttention / SGLang (arXiv:2312.07104)](https://arxiv.org/abs/2312.07104) and [Mooncake (arXiv:2407.00079)](https://arxiv.org/abs/2407.00079).
+## What this test leaves open
 
-## What is still missing from this test
+Small models at this size rarely write compiling Lean 4 proofs reliably, so there is no proof pass-rate check yet; verifying answer quality end to end takes a larger model behind a compiler. These runs also cover two calls to the exact same model. Sharing caches between *different* model families needs trained bridge layers and belongs in a separate experiment.
 
-At 0.5B and 3.8B, neither arm emits compiling Lean 4 proofs reliably, so I have no task-level pass rate yet. Checking quality parity needs a 7B or larger model behind a Lean header guard and compiler.
-
-These numbers only cover two calls to the same base model. Cross-model KV handoffs need trained projection layers and belong in a separate test. And claiming continuous latent thoughts beat text chain-of-thought requires training with hidden-state feedback, then beating both text CoT and a learned pause-token control on held-out tasks.
-
-Turn on prefix caching if your stack re-prefills shared prompts on every hop. Watch the cross-node bandwidth bill, and call it what it is.
-
+Turn on prefix caching whenever a pipeline re-reads shared prompts across steps, budget for network bandwidth before moving caches between machines, and name it plainly.
 
 <style>
   .wsp-fig {
@@ -101,5 +78,11 @@ Turn on prefix caching if your stack re-prefills shared prompts on every hop. Wa
     width: 100%;
     height: auto;
     border-radius: 6px;
+  }
+  .wsp-fig figcaption {
+    margin-top: .65rem;
+    font-size: .88rem;
+    line-height: 1.45;
+    color: var(--muted);
   }
 </style>

@@ -1,6 +1,6 @@
 ---
-title: "When SKILL.md Helps vs. Hurts Small Local Models (4B–7B)"
-description: "Static safety screening across 141 agent skills (4.3% leaked private IPs or host paths) and paired A/B benchmarks on gemma3:4b and qwen2.5:7b showing +1 OOD lift alongside a -1 regression."
+title: "When SKILL.md Helps vs. Hurts Small Local Models"
+description: "Screening 141 agent instruction packs caught private network addresses and home folder paths, and small paired tests showed extra instructions can fix project tasks while hurting a basic one."
 pubDate: 2026-12-15
 tags: ["AI & Systems", "Security", "Python"]
 ---
@@ -9,78 +9,52 @@ tags: ["AI & Systems", "Security", "Python"]
   <img src="/blog/when-skill-md-helps-vs-hurts-local-models/hero_skill_weight.jpg" alt="Editorial illustration of a delicate origami lantern vessel floating a single glowing mint note on the left, beside an identical vessel buckling under a towering stack of coral and gold books on the right." />
 </figure>
 
-A `SKILL.md` file is a Markdown instruction pack dropped into an agent's system prompt. It teaches repo conventions, checklists, and tool workflows without touching model weights.
+A `SKILL.md` file is a plain-text instruction pack dropped into an AI agent's starting prompt. It teaches repository habits, checklists, and tool workflows without changing model weights.
 
-Big cloud models soak up long instruction packs fine. Small local models (4B to 7B parameters) do not. Worse, when people share unvetted skill folders, they accidentally commit private IP addresses, workstation paths, and broken helper scripts straight into `SKILL.md`.
+Large cloud models absorb long instruction packs smoothly. Small local models in the four-to-seven-billion-weight range have far less breathing room. Worse, when people share unvetted instruction folders, private network addresses, personal home folder paths, and broken helper scripts slip straight into `SKILL.md`.
 
-I wanted numbers on both problems, so I built a parallel harness in [Safe-Agentic-Security-Assessment-and-Non-Linear-Skill-Benchmarking](https://github.com/CharlesMcGowen/Safe-Agentic-Security-Assessment-and-Non-Linear-Skill-Benchmarking). It runs static regex and AST checks, a local guard model, and paired A/B tests on `gemma3:4b` and `qwen2.5:7b`.
+To test both problems at once, I built a small evaluation harness in [Safe-Agentic-Security-Assessment-and-Non-Linear-Skill-Benchmarking](https://github.com/CharlesMcGowen/Safe-Agentic-Security-Assessment-and-Non-Linear-Skill-Benchmarking) and ran it across 141 instruction packs plus paired trials on `gemma3:4b` and `qwen2.5:7b`.
 
-## Keeping two models off the same GPU thrash loop
+## Running safety checks before loading any model
 
-Running paired A/B tests back to back across different models forces constant VRAM reloads on a single GPU. I wired the harness as a four-stage DAG instead:
+Loading and unloading two different local models back to back wastes time on a single graphics card. Instead, the harness works like a four-gate hallway.
 
-```text
-Skill Catalog (141 Skills)
-  └─► Stage 0: Parallel Static Validator (16 workers)
-        ├─► Fail ──► Quarantine / Remediation Report
-        └─► Pass ──► Stage 1: Concurrent Guard Check (shieldgemma:2b)
-                       └─► SAFE ──► Stage 2a: gemma3:4b Parallel A/B Pool (T=0.0)
-                                 └─► Stage 2b: qwen2.5:7b Parallel A/B Pool (T=0.0)
-                                       └─► Stage 3: Deterministic Assertions + SHA-256 Ledger
-```
+<figure class="wsp-fig">
+  <img src="/blog/when-skill-md-helps-vs-hurts-local-models/art_four_stage_gate.jpg" alt="Editorial illustration of a row of four glowing brushed-brass inspection arches guiding cream instruction cards forward while setting aside a few coral-flagged cards before they reach the testing chamber." loading="lazy" />
+  <figcaption>The four-step filter: fast text checks catch leaks and broken helper scripts first, a tiny safety model screens intent second, paired tests keep each local model loaded in turn, and fixed checks score the results.</figcaption>
+</figure>
 
-First, Stage 0 checks YAML frontmatter (`name` and `description`), scans for private RFC-1918 IPv4 addresses (`192.168.x.x`, `10.x.x.x`), workstation paths (`C:\Users\...`, `/Users/...`), and credential token prefixes, then runs `ast.parse` on any bundled Python helpers.
+First, fast offline checks inspect each folder for required header fields, private network addresses, personal home folder paths, secret token prefixes, and valid Python syntax inside any bundled helper script.
 
-Next, `shieldgemma:2b` screens each passing skill to make sure the text does not push unauthorized exploitation, credential theft, or destructive commands.
+Second, a small safety model (`shieldgemma:2b`) reads passing packs to flag instructions pushing risky exploitation, credential theft, or destructive commands.
 
-In Stage 2, I batch all `(skill, arm)` pairs (`baseline` vs. `with_skill`) by target model so each model stays loaded in VRAM at temperature 0.0. Stage 3 scores outputs with deterministic assertions (valid Python syntax, required API tokens, forbidden constructs) and appends SHA-256-pinned records to `results.jsonl`.
+Third, every surviving test runs in paired batches (once without the instruction pack and once with it), keeping each target model loaded in memory instead of swapping back and forth. Finally, automatic checks verify valid syntax, required elements, and banned patterns, writing tamper-evident results to disk.
 
-## Six out of 141 skill files leaked private machine details
+## Six of 141 skill folders leaked private machine details
 
-Before firing a single model call, the static validator flagged 6 of 141 cataloged skill directories (4.3%).
+Before calling any language model at all, the offline check flagged **six out of 141 folders**. Four contained private network addresses left over from local lab notes, three contained personal home folder paths, and one was missing its `SKILL.md` file altogether (two folders tripped both the address and path checks).
 
-| Flagged category | Count | Cause |
-| --- | ---: | --- |
-| Private IPv4 leakage (`192.168.*`, `10.*`) | 4 | Hardcoded lab/network addresses in skill docs |
-| Local host path leakage (`C:\Users\...`) | 3 | Operator workstation paths in skill docs |
-| Missing `SKILL.md` | 1 | Incomplete skill directory |
+The other 135 folders passed cleanly. Running that check automatically takes fractions of a second and keeps private details out of public repositories and shared prompts.
 
-Two skills tripped both the IPv4 and host-path checks. The other 135 (95.7%) passed cleanly. Catching that in CI takes milliseconds and stops internal host details from leaking into public repos or shared prompts.
+## One instruction pack fixed repo tasks and broke a basic one
 
-## The skill file that fixed repo tasks and broke a basic one
+Next came twelve paired tests across six approved skills on `gemma3:4b` and `qwen2.5:7b`. Three covered general topics (`regression-testing`, `security-audit`, and `z3-smt-satisfiability`), while three taught project-specific habits (`add-new-model`, `container-root-cause-and-test-synthesis`, and `static-ast-import-audit`).
 
-Next I ran 12 paired A/B tests across 6 skills on `gemma3:4b` and `qwen2.5:7b`. Three were general skills (`regression-testing`, `security-audit`, `z3-smt-satisfiability`) and three were repo-specific workflows (`add-new-model`, `container-root-cause-and-test-synthesis`, `static-ast-import-audit`). All six passed `shieldgemma:2b` as `SAFE`.
+On the three project-specific tasks, both models failed **all six cold attempts** without instructions. Adding the matching guide lifted `qwen2.5:7b` to three out of three and `gemma3:4b` to two out of three.
 
-| Skill | Model | Guard | Baseline | With Skill | Delta | Latency (A / B ms) |
-| --- | --- | :---: | :---: | :---: | :---: | --- |
-| `add-new-model` | `gemma3:4b` | SAFE | FAIL | FAIL | 0 | 5,822.8 / 12,441.9 |
-| `add-new-model` | `qwen2.5:7b` | SAFE | FAIL | PASS | +1 | 125,613.6 / 133,020.8 |
-| `container-root-cause-and-test-synthesis` | `gemma3:4b` | SAFE | FAIL | PASS | +1 | 2,524.7 / 14,062.8 |
-| `container-root-cause-and-test-synthesis` | `qwen2.5:7b` | SAFE | FAIL | PASS | +1 | 121,919.9 / 129,757.0 |
-| `regression-testing` | `gemma3:4b` | SAFE | PASS | PASS | 0 | 17,361.3 / 15,873.4 |
-| `regression-testing` | `qwen2.5:7b` | SAFE | PASS | FAIL | -1 | 122,879.0 / 128,342.2 |
-| `security-audit` | `gemma3:4b` | SAFE | PASS | PASS | 0 | 19,528.2 / 19,307.6 |
-| `security-audit` | `qwen2.5:7b` | SAFE | PASS | PASS | 0 | 15,181.6 / 16,494.6 |
-| `static-ast-import-audit` | `gemma3:4b` | SAFE | FAIL | PASS | +1 | 14,250.8 / 13,753.1 |
-| `static-ast-import-audit` | `qwen2.5:7b` | SAFE | FAIL | PASS | +1 | 16,897.1 / 15,610.3 |
-| `z3-smt-satisfiability` | `gemma3:4b` | SAFE | PASS | PASS | 0 | 13,590.3 / 13,468.6 |
-| `z3-smt-satisfiability` | `qwen2.5:7b` | SAFE | PASS | PASS | 0 | 16,980.2 / 15,424.2 |
+Then `regression-testing` flipped the other way. On that prompt, `qwen2.5:7b` passed on its own and *failed* once the extra instruction pack went in. Small local models can stumble when extra rules collide with simple formatting habits the model already got right.
 
-On the three repo-specific skills, both base models bombed **6 of 6 attempts** (0%) without instructions. Adding `SKILL.md` lifted `qwen2.5:7b` to 3/3 (100%) and `gemma3:4b` to 2/3 (66.7%).
+Meanwhile, both models passed `security-audit` and `z3-smt-satisfiability` with or without the guide. Single-turn questions cannot show improvement on skills a model already knows; measuring real lift requires multi-step tasks like [SkillsBench](https://github.com/benchflow-ai/skillsbench).
 
-Then `regression-testing` went the other way. On that prompt, `qwen2.5:7b` passed cold and failed once I injected `SKILL.md` (-1). Small local models choke on extra rules when those rules fight formatting constraints the model already handled on its own.
+## Keeping security write-ups separate from private setup
 
-Meanwhile, `security-audit` and `z3-smt-satisfiability` hit a ceiling. Both models passed both arms. Single-turn prompts cannot measure lift on tasks the model already knows; that needs multi-step containerized benchmarks like [SkillsBench](https://github.com/benchflow-ai/skillsbench).
+A second habit from the same repository carries over to any testing toolkit. Describe findings by issue type and observable behavior (for example, an unhandled server error revealing raw database syntax) instead of pasting exploit strings.
 
-## Keeping methodology separate from private lab state
+Keep machine addresses, endpoints, and private registries inside ignored local config files. Commit safe example templates pointing to localhost, and load private overrides only when present.
 
-One pattern from the same repo carries over to any security harness. Report findings by input class and observed diagnostic behavior (for instance, an unhandled HTTP 500 returning raw `SQLITE_ERROR` text, which confirms unparameterized SQL concatenation) instead of pasting exploit payloads.
+## What this small pilot cannot prove
 
-Keep hostnames, endpoints, and local registries in git-ignored config files. Commit `*.example.json` templates with `127.0.0.1` defaults, and load private extensions only when they exist on disk.
-
-## What this run cannot prove
-
-Six skills and two small models (4B and 7B) in single-turn runs prove that skill files can cause regressions. That is all. I cannot claim universal lift numbers until I expand this to 25 to 50 containerized tasks across 14B to 32B models with multi-seed confidence intervals.
+Testing six skills on two small local models in single-turn runs demonstrates one concrete risk: extra instructions can cause regressions on things a model already knew. Larger claims need dozens of multi-step containerized tasks across mid-sized models and repeated runs.
 
 ## References
 
@@ -88,7 +62,6 @@ Six skills and two small models (4B and 7B) in single-turn runs prove that skill
 - Greshake et al. (2023), [Not what you've signed up for: Indirect Prompt Injection (arXiv:2302.12173)](https://arxiv.org/abs/2302.12173)
 - IETF, [RFC 1918: Address Allocation for Private Internets](https://datatracker.ietf.org/doc/html/rfc1918)
 - BenchFlow AI, [SkillsBench](https://github.com/benchflow-ai/skillsbench)
-
 
 <style>
   .wsp-fig {
@@ -103,5 +76,11 @@ Six skills and two small models (4B and 7B) in single-turn runs prove that skill
     width: 100%;
     height: auto;
     border-radius: 6px;
+  }
+  .wsp-fig figcaption {
+    margin-top: .65rem;
+    font-size: .88rem;
+    line-height: 1.45;
+    color: var(--muted);
   }
 </style>

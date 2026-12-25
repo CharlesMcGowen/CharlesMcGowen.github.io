@@ -1,6 +1,6 @@
 ---
 title: "Stopping a 53M-Token Agent Runaway: Context Firewalls and Pre-Spawn Admission Control"
-description: "How an unguarded multi-agent run burned 53.34M tokens across 13 sessions, and the four-check admission gate (bounded handoffs, read-only fanout caps, SQLite WAL budget reservations, and canonical SHA-256 deduplication) built to stop it."
+description: "How an unguarded multi-agent run burned 53 million tokens across 13 sessions, and the four-check gate built to stop it."
 pubDate: 2026-12-15
 tags: ["AI & Systems", "Security", "Python"]
 ---
@@ -13,17 +13,17 @@ On December 5, 2026, an unguarded multi-agent run ate **53.34 million tokens acr
 
 When I pulled the traces, the model was not the problem. Three plain bugs caused the blowup.
 
-Every spawned worker inherited a raw parent transcript (6 MB to 9.9 MB of `LOG_da`) and re-sent it on every tool step. Parallel workers audited overlapping scopes because nothing hashed or deduplicated tasks. And read-only checks fanned out across 3 or more paid frontier workers instead of running once on a cheap local model.
+Every spawned worker inherited a raw parent transcript (several megabytes of raw tool logs) and re-sent it on every step. Parallel workers audited overlapping scopes because nothing checked for duplicate tasks. And read-only checks fanned out across three or more paid frontier workers instead of running once on a cheap local model.
 
 I fixed all three by putting one atomic gate in front of `spawn`. No paid call fires until the handoff size, concurrency cap, budget, and task hash all clear.
 
 ## Stopping raw parent transcripts at the boundary
 
-Passing a parent's raw tool loop (`LOG_da`) straight into a child thread multiplies token burn. It also poisons context: untrusted tool output or a prompt injection sitting in one worker's scratchpad rides along into every descendant.
+Passing a parent's raw tool transcript straight into a child thread multiplies token burn. It also poisons context: untrusted tool output or a hidden instruction sitting in one worker's scratchpad rides along into every helper it spawns.
 
-I split internal scratchpads from cross-agent handoffs with `SharingPolicy`. Raw `LOG_da` never crosses a worker boundary (`allow_raw_log_da = False`). A parent can only send an explicit `summary`, `verified_artifact`, or `handoff` packet (`LOG_fin`), hard-capped at `max_excerpt_chars = 3200` (about 800 tokens).
+I separated internal scratchpads from cross-agent handoffs. Raw transcripts never cross a worker boundary. A parent can only send an explicit summary, verified artifact, or handoff packet capped at 3,200 characters (roughly 800 tokens).
 
-Each active worker sits in its own disjoint scope inside `JoinCutRegistry`, a deterministic base-*m* tree with invariant `|V| - |E| = 1`, `wait_edges` cycle checks, and RFC 8785 canonical SHA-256 task digests. You can ignore the graph math if you just keep one rule: **every child starts in a fresh thread with a short handoff packet.**
+Each active worker stays in its own non-overlapping scope inside a simple tree tracker that blocks circular waiting and hashes task inputs to catch duplicates. You can skip the bookkeeping details and keep one plain rule: **every child starts in a fresh thread with a short handoff packet.**
 
 ## Four checks inside one SQLite WAL transaction
 
@@ -47,7 +47,7 @@ gate = SpawnAdmissionGate(
 decision = gate.admit(
     mission_id="local-first-gen7",
     task_kind="implement_adapter",
-    task_inputs={"target": "research/local_first/adapter.py"},
+    task_inputs={"target": "src/example_module.py"},
     owner_id="worker-1",
     handoff_text="Implement the offline adapter and run 5 retrieval tests.",
     artifact_kind="handoff",

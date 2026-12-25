@@ -1,80 +1,68 @@
 ---
 title: "Cat and Vacuum AI: Writing Neural Network Weights for Both Sides of Midnight Snack"
-description: "How a game my daughter loved turned into an educational four-part look at writing neural network weights directly: zero-gradient CNNs, a visual encoder reading raw frames, a Transformer from noise, and a live 8/12 chase arena against Dusty and Pip."
+description: "A small grid game my daughter loved turned into a four-part look at writing neural network weights straight from rules, then putting hand-built brains on both the cat and the robot vacuums."
 pubDate: 2026-12-20
 tags: ["AI & Systems", "Python"]
 ---
 
-This whole project started with a small grid game I made called *Midnight Snack*. My daughter loved playing it. You guide a cat named Sunday around a kitchen floor to grab fish snacks and get back to bed before sunrise, dodging robot vacuums named Dusty and Pip.
-
-The goal here is educational: see how a game-playing neural network works when its weights are written directly from rules instead of trained by playing the game, using zero gradient steps on the policy itself. The first example, covered in [the earlier walkthrough](/blog/reading-a-printed-neural-network/), used a 1,158-weight CNN that swept all 28 nights against fixed patrol routes.
-
-From there, the idea grew into an educational test of how perception and policy weights can be separated. Think of splitting the job across specialists, the way a mixture of experts divides work: a visual **JEPA** encoder watches the gameplay and turns raw RGB frames into structured tile and direction signals, then a separate step emits the weights for a standalone policy network.
-
-To be clear on where training still lived: the game-playing policies themselves ran with zero gradient steps and zero training episodes. The visual JEPA encoder trained strictly on Layout A video frames (effective rank 9.48, solving 38/38 layouts in V1 and 46/46 with 1×1 discrete boundary faces in V2). And in the middle test, a small conditional flow-matching generator trained on canonical checkpoints synthesized a 3,821-weight 5-head Transformer straight out of Gaussian noise, winning 40/40 unseen layouts. Without gauge fixing, that same generator collapsed to 0/40.
-
-Once both CNN and Transformer policies cleared scripted routes, the next step was replacing the fixed patrols with neural networks on both sides: Sunday the cat against Dusty and Pip.
-
 <figure class="wsp-fig">
-  <img src="/blog/sunday-cat-and-mouse-arena/arena_preview.png" alt="Standalone browser Cat-and-Mouse AI Arena showing Sunday the cat facing Dusty the neural hunter with live logit bars" loading="lazy" />
-  <figcaption>The standalone browser arena running both brains locally in JavaScript. Each side renders live action scores on the bottom panels, with red <code>GATE</code> flags on blocked moves.</figcaption>
+  <img src="/blog/sunday-cat-and-mouse-arena/hero_cat_vacuum_arena.jpg" alt="Editorial illustration of an isometric cream-and-teal tiled kitchen floor where a small ceramic cat tracks mint fish tokens while two brass disc vacuums project coral arcs from opposite corners." />
 </figure>
 
-## Building hunters that actually corner Sunday
+This whole project started with a small grid game I made called *Midnight Snack*. My daughter loved playing it. You guide a cat named Sunday across a kitchen floor to grab fish snacks and get back to bed before sunrise, dodging robot vacuums named Dusty and Pip.
 
-For Dusty and Pip, the arena uses small `Conv2d` networks (`PrintedHunterNet`) with 441 parameters and 83 non-zero weights. A 22-layer recurrent loop propagates three distance waves across the kitchen floor: distance to Sunday, distance to remaining fish or the bed, and distance to the other vacuum. A linear readout picks the legal step with the highest score.
+The goal was educational: see what a game-playing neural network looks like when its weights are calculated directly from rules rather than learned over thousands of practice games. The first example, shown in [an earlier walkthrough](/blog/reading-a-printed-neural-network/), used just over a thousand hand-calculated weights to clear all twenty-eight nights against fixed patrol loops.
 
-Dusty chases directly and fires a 2-tile Turbo Dash on a 3-turn cooldown with 1 turn of recovery. Pip joins in 1v2 games with a 2-tile Full-Alert Pulse and a negative partner weight (`w_flank = -0.78`), which pushes Pip around the opposite side of the table to form a pincer.
+From there, the experiment grew to separate *seeing* the board from *deciding* the move. A small visual encoder watched raw game frames from one floor layout and converted them into clean tile and direction signals, clearing every tested layout afterward. In a middle experiment, a small generator learned from cleanly ordered examples to build a brand-new attention-based game policy straight out of random noise, solving all forty unseen boards. When the internal parts of those examples were shuffled beforehand, that same generator failed every single board.
 
-There is also a pure 9-head Transformer hunter (`PrintedTransformerHunter`, 821 parameters, 0 `Conv2d` layers) that scans 2-tile and 3-tile straight lanes for Dash and Pulse shots.
+To keep credit honest: the visual encoder and the weight generator both used normal training, while the game-playing policies themselves ran with zero training episodes on gameplay.
 
-## The 1,221-parameter CNN cat hit a wall at 3/12
+Once the cat could handle fixed patrol routes, the next step was replacing those scripted paths with neural networks on both sides of the kitchen floor.
 
-Against live hunters, the benchmark compares three versions of a local `Conv2d` cat (`PrintedCatEvaderNet`, 1,221 parameters, 264 non-zero weights) with threat-cone expansion set to 0, 1, or 2 steps, plus the 5-head Transformer design (3,388 parameters, 0 `Conv2d` layers).
+<figure class="wsp-fig">
+  <img src="/blog/sunday-cat-and-mouse-arena/arena_preview.png" alt="Browser-based Cat-and-Mouse AI Arena showing Sunday the cat facing Dusty the vacuum with live move scores along the bottom" loading="lazy" />
+  <figcaption>The browser arena running both neural networks locally in JavaScript, with live scores for every move across the bottom panels and blocked moves marked in red.</figcaption>
+</figure>
 
-Each Sunday model played 12 matchups: 4 telegraphed 1v1 boards, 4 coordinated 1v2 pincer boards against Dusty and Pip, and 4 blind 1v1 boards where sweep stripes are hidden.
+## Building robot vacuums that actually corner the cat
 
-| Cat model | Architecture | 1v1 telegraphed | 1v2 Dusty + Pip pincer | 1v1 blind | Total wins |
-| :--- | :--- | :---: | :---: | :---: | :---: |
-| Naive CNN (`cone=0`) | `Conv2d` (1,221p) | 0/4 (2 caught, 2 dawn) | 0/4 (2 caught, 2 dawn) | 0/4 | 0/12 |
-| Adversarial CNN (`cone=1`) | `Conv2d` (1,221p) | 2/4 (0 caught, 2 dawn) | 0/4 (3 caught, 1 dawn) | 1/4 (3 caught) | 3/12 |
-| Adversarial CNN (`cone=2`) | `Conv2d` (1,221p) | 3/4 (0 caught, 1 dawn) | 0/4 (2 caught, 2 dawn) | 0/4 (4 caught) | 3/12 |
-| 5-head Transformer (`cone=2`) | 5-head `Q K^T` (3,388p, 0 `Conv2d`) | 3/4 (0 caught, 1 dawn) | 0/4 | 0/4 | 3/12 |
-| 9-head Pursuit Transformer | 9-head `Q K^T` (4,429p, 0 `Conv2d`) | 4/4 (0 caught) | 1/4 | 3/4 (1 caught) | 8/12 |
+Each vacuum runs a tiny network with fewer than a hundred active weights. A repeating loop spreads three distance waves across the floor: how far every tile sits from Sunday, how far from remaining fish or the bed, and how far from the other vacuum. A simple final layer picks the highest-scoring legal step.
 
-The `cone=2` CNN failed for a simple reason. On `kitchen_1v1_A`, a 2-step 3×3 convolution sees zero threat signal more than 2 tiles away from Dusty. Sunday fell back on the default North-then-East tie-break, walked into Dusty's half of the room, and stalled until dawn (52/52 turns, 1/3 fish).
+Dusty chases straight ahead and carries a quick two-tile dash followed by a short recovery turn. Pip joins in two-vacuum boards with a wider alert pulse and a built-in spacing habit that pushes it around the opposite side of the kitchen table to form a pincer. A separate attention-based vacuum design can also scan straight lanes two and three tiles ahead for dash shots.
 
-In blind 1v1 mode, Dusty caught it on all 4 boards in an average of 8.75 turns.
+## Why the smaller cat stopped winning
 
-## Nine attention heads fixed the blind spots
+To test how well different cat designs survive live hunters, each version played twelve games: four one-on-one boards where sweep zones stay visible, four two-vacuum ambush boards with Dusty and Pip working together, and four blind one-on-one boards where Dusty hides its sweep stripes.
 
-Next, it switched Sunday to `PrintedPursuitTransformerCat`: 4,429 parameters, 538 non-zero weights, and 0 `Conv2d` layers. It treats the 117 floor tiles plus 1 off-board `<WALL>` sink as 118 tokens.
+The simplest grid cat lost all twelve games. Giving the grid cat a wider danger zone lifted it to **three wins out of twelve**, yet it still lost every two-vacuum board and every blind one-on-one board, getting caught in fewer than nine turns on average. An early five-head attention cat also stalled at three wins out of twelve.
 
-Heads 0 through 4 attend 1 tile out (`N, E, S, W, Stay`). Heads 5 through 8 fire 2-tile straight rays (`Ray-N2, Ray-E2, Ray-S2, Ray-W2`) with 1.0000 attention precision to spot Dash and Pulse lanes. Inside the same graph, an 18-hop geodesic wave (`W_vac = 40 - d_vac`) spreads Dusty's location across the full room.
+The failure came from tunnel vision. A small neighborhood filter only spots danger within two tiles of the vacuum. When Dusty sits across the room, the cat receives no hint of which direction feels safer, defaults to wandering toward Dusty's side of the floor, and runs out of time before sunrise.
 
-That lifted every column. In telegraphed 1v1, Sunday moved from 3/4 to **4/4 wins** with 0 captures. The room-wide wave steers opening tie-breaks away from Dusty while 2 or more fish remain (`w = 0.025`, `d_vac >= 6`), then turns off with 1 or fewer fish left so Sunday heads straight home (50/52 on `kitchen_1v1_A`).
+## Wider sightlines fixed the blind spots
 
-In 1v2 pincer mode, ray attention plus a 1-exit pocket count (`Attn_card @ walk_tok`) stopped Sunday from walking into dead-end corners when two vacuums are active. That won `pincer_dash_A` in 34/36 turns where every CNN cat went 0/4.
+Switching Sunday to a larger nine-head attention network cleared up those blind spots. Five heads inspect the immediate neighboring tiles and the option to wait; four extra heads fire straight two-tile lookahead rays to spot dash lanes ahead of time. A room-wide distance wave also gently nudges early tie-breakers away from Dusty while multiple fish remain, then shuts off once Sunday only needs to sprint back to bed.
 
-In blind 1v1, the tactical FFN switches to full-room repulsion (`w = 1.10`) plus cardboard-box shelter juking (`w = 0.55` when `d_vac <= 3`). Wins rose from 0/4 to 3/4 (48/52, 44/52, and 27/36 turns).
+Wins jumped from three out of twelve to **eight out of twelve**.
 
-## Changing 3 floats turned Dusty into a goalie
+- On visible one-on-one boards, Sunday went from three wins to all four with zero captures.
+- On blind one-on-one boards, Sunday jumped from zero wins to three out of four by keeping distance across the whole room and using cardboard boxes as cover.
+- On two-vacuum boards, checking for one-exit dead ends stopped Sunday from stepping into corners, pulling off one win where every grid cat lost all four.
 
-To see how much hunter behavior sits in the readout weights, the script changed just 3 floats inside `PrintedHunterNet.action_head` (`w_chase`: 1.00 to 0.25, `w_cut`: 0.22 to 1.15, `w_flank`: -0.25 to -0.80).
+## Changing three weights turned a chaser into a goalie
 
-No retraining was involved. That flipped Dusty from a direct chaser into an ambush defender guarding the fish choke points. Against `cone=1` CNN cat, Sunday's wins dropped from 2/4 to **0/4**, with 4/4 dawn holds.
+To check how much personality sits inside the final layer, I adjusted just three weights inside Dusty's readout with zero retraining. Instead of rushing straight at Sunday, Dusty started guarding the choke points around the fish snacks. Against the smaller grid cat, Sunday's visible one-on-one wins dropped from two out of four down to zero, held off until sunrise every single game.
 
-## Two ideas that looked smart and tanked the score
+## Two clever ideas that made the cat worse
 
-Predicting Dusty's path 3 to 14 turns ahead inside `danger_seq` dropped 1v1 wins from 4/4 to 1/4 or 2/4. Sunday saw a predicted threat on turn 5 and detoured left, Dusty mirrored left on the next tick, Sunday detoured right, and both danced around the kitchen table until dawn. Keeping `danger_seq` strictly at t ∈ {0, 1, 2} with the 0.025 far-field tie-breaker ended the oscillation.
+Looking three to fourteen turns into the future sounds smart until you watch it play. Seeing a predicted danger five turns away caused Sunday to step left; Dusty adjusted left on the next turn; Sunday stepped back right; and both danced around the kitchen table until sunrise, knocking one-on-one wins from four down to one or two. Keeping predictions strictly two turns ahead stopped the loop.
 
-An anti-backtrack penalty (`w_prev = -0.35`) also backfired. On `dash_1v1_B`, it stopped Sunday from stepping out of cover to bait Dusty's 2-tile Dash and ducking back inside during recovery. That turned a 32/36 win into a 36/36 dawn loss, so the penalty was removed.
+Adding a rule against stepping back onto the previous tile also backfired. It kept Sunday from poking out of shelter to bait Dusty's dash and ducking back behind cover while Dusty recovered, turning a clean win into a timeout. That rule came right back out.
 
-## Where the 1v2 pincer still beats the cat
+## Where the two-vacuum pincer still wins
 
-Even the 9-head Transformer only won **1/4 games** against coordinated Dusty and Pip pincers. On `pincer_1v2_A`, `pincer_1v2_B`, and `pincer_dash_B`, it finished with 1 capture and 2 dawn timeouts. Myopic 1-ply tie-breaking cannot always slip past two flanking networks that split the room.
+Even the nine-head attention cat only beat Dusty and Pip together once in four games. Thinking just one move ahead cannot always slip past two flanking robots splitting the kitchen in half.
 
-All tests passed against the vanilla JavaScript port (`< 1e-4` CNN logit diff, `< 1e-3` 9-head Transformer logit diff, roughly 59 ms per turn in headless browser checks with 0 console errors). The open question to test next is whether a 2-ply minimax attention block over `(cat_pos, dusty_pos, pip_pos)` triples can win those remaining pincer boards within 52 turns.
+The JavaScript browser version matched the Python reference closely at roughly sixty milliseconds per turn with zero console errors. A natural next experiment is letting Sunday look two steps ahead for itself and both vacuums together on those remaining pincer boards.
 
 ## References
 

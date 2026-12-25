@@ -44,12 +44,24 @@ header.site {
   position: sticky;
   top: 0;
   z-index: 10;
+  overflow: hidden;
+}
+header.site::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("/nav-banner.webp") calc(50% - 36px) center / auto 100% no-repeat;
+  opacity: 0.92;
+  pointer-events: none;
+  z-index: 0;
 }
 header.site .wrap {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 56px;
+  min-height: 62px;
   gap: 1rem;
   flex-wrap: wrap;
 }
@@ -58,11 +70,24 @@ header.site .brand {
   font-family: var(--display-font);
   color: var(--accent);
   letter-spacing: .2px;
+  text-shadow: 0 1px 4px rgba(24, 9, 14, 0.88);
 }
 nav.main { display: flex; gap: 1.1rem; }
-nav.main a { color: var(--muted); font-weight: 600; padding: .25rem 0; border-bottom: 2px solid transparent; }
+nav.main a {
+  color: var(--muted);
+  font-weight: 600;
+  padding: .25rem 0;
+  border-bottom: 2px solid transparent;
+  text-shadow: 0 1px 4px rgba(24, 9, 14, 0.88);
+}
 nav.main a:hover { color: var(--text); text-decoration: none; }
 nav.main a[aria-current="page"] { color: var(--accent); border-bottom-color: var(--accent); }
+@media (max-width: 720px) {
+  header.site::before {
+    background-position: center center;
+    opacity: 0.34;
+  }
+}
 
 main { padding: 2.2rem 0 3.5rem; }
 footer.site { border-top: 1px solid var(--brass); color: var(--muted); font-size: .9rem; padding: 1.4rem 0 2rem; }

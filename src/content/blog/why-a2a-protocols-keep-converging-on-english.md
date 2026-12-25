@@ -1,6 +1,6 @@
 ---
 title: "Agent-to-Agent Languages: Why Production Systems Still Speak Structured English"
-description: "From FIPA-ACL and emergent communication papers to MCP, ACP, A2A, and ANP — why production multi-agent systems keep separating lab languages from plain English and deterministic code."
+description: "From 1990s formal rulebooks and research neural codes to modern protocols like MCP and A2A, why real multi-agent software keeps returning to plain English inside simple envelopes."
 pubDate: 2026-12-15
 tags: ["AI & Systems"]
 ---
@@ -9,51 +9,48 @@ tags: ["AI & Systems"]
   <img src="/blog/why-a2a-protocols-keep-converging-on-english/hero_shared_protocol.jpg" alt="Editorial illustration of a cream sphere, brass triangular prism, and slate hexagon passing clean cream envelopes along a glowing mint ring over faint tangled beams." />
 </figure>
 
-In [my post on KV-cache handoffs vs. "neuralese"](/blog/kv-cache-relay-vs-neuralese/), the punchline was short: sharing a KV cache between two calls to the same model is prefix caching, not a new language.
+In [my earlier test on cache handoffs](/blog/kv-cache-relay-vs-neuralese/), the punchline was simple: sharing a reading cache between two calls to the same model is bookmarking, not inventing a secret language.
 
-That left me wondering why 30 years of agent communication research, from formal logic specs to learned neural codes, still has not killed plain English and JSON in real software.
+That left a bigger puzzle. Thirty years of agent research, from rigid logic specifications to learned neural signals, still has not displaced plain English wrapped in simple JSON envelopes.
 
-Every time I wire two agents together, English looks wasteful. Two models burn tokens writing prose, parsing JSON, and restating instructions when a tighter wire format should win. Yet the moment a system ships with mixed models, tool permissions, and human reviews, it drops right back into **structured English inside strict schemas**.
+Whenever two models talk, English looks wasteful. They spend extra tokens writing sentences, parsing structured fields, and repeating instructions where a tighter wire format ought to win. Yet the moment a system connects mixed models, tool approvals, and human reviewers, it settles right back into **plain English inside predictable fields**.
 
-The literature explains why.
+Looking back across three waves of research explains why.
 
-## Three waves of agent communication
+<figure class="wsp-fig">
+  <img src="/blog/why-a2a-protocols-keep-converging-on-english/art_three_waves.jpg" alt="Editorial illustration of three epochs side by side: a massive locked brass rulebook binder on the left, tangled glowing coral wires in the center, and neat cream postcards sliding along a clean mint rail on the right." loading="lazy" />
+  <figcaption>Three generations of agent messaging: rigid formal rulebooks that grew too expensive to maintain (left), learned neural codes locked to identical models (center), and plain English inside simple structured envelopes (right).</figcaption>
+</figure>
 
-| Wave | Examples | Core idea | Why it stalls or succeeds in production |
-| --- | --- | --- | --- |
-| Formal symbolic ACLs (1990s–2024) | KQML, IEEE FIPA-ACL | Explicit performatives (`inform`, `request`, `propose`) bound to formal ontologies | Solid formal guarantees, high ontology-alignment maintenance cost |
-| Emergent & continuous latent languages (research) | MARL signaling, Coconut, CODI, KV handoffs | Learned discrete codes or continuous hidden-state trajectories | Works in closed same-model benchmarks; breaks across model families and resists audits |
-| Modern web/JSON agent protocols (2024–2026) | MCP, ACP, A2A, ANP | Standard transport, capability discovery, task state machines, and JSON/English payloads | No semantic lock-in; mixed models and humans can read every message |
+## Why rigid formal rulebooks fell behind
 
-## Why formal symbolic ACLs died under maintenance
+Early agent designs tried to remove ambiguity before any conversation began. Classic standards such as KQML and IEEE FIPA-ACL separated *what kind of message* was being sent (asking, informing, proposing) from a shared dictionary of domain meanings.
 
-Early multi-agent specs tried to strip out ambiguity up front. KQML and IEEE FIPA-ACL split the message type (the communicative act) from the domain vocabulary (the ontology).
+Researchers still build on those ideas. For example, [Cucurull et al. (2007)](https://arxiv.org/abs/0706.1860) applied them to mobile agents, and [Berges et al. (2024)](https://arxiv.org/abs/2401.16216) used formal logic to check whether two protocols match.
 
-That work never stopped completely. [Cucurull et al. (2007)](https://arxiv.org/abs/0706.1860) used FIPA specs for agent mobility across JADE and AgentScape. More recently, [Berges et al. (2024)](https://arxiv.org/abs/2401.16216) modeled inter-agent protocol acts with Event Calculus and social-commitment ontologies to check protocol equivalence.
+In everyday language-model workflows, keeping that dictionary current costs too much. Rigid vocabularies work well when every term stays frozen. Once agents read arbitrary code changes, emails, API guides, and shifting tool layouts, maintaining a formal shared dictionary takes far more engineering effort than paying for a few extra English words.
 
-In LLM workflows, the ontology bill eats you alive. Formal specs hold up when your domain terms sit still. Once agents read arbitrary Git diffs, emails, API docs, and shifting tool schemas, keeping a shared formal ontology updated costs far more than extra English tokens.
+## Why learned neural languages stay in benchmarks
 
-## Why emergent and latent languages stay in benchmarks
+Two newer research tracks try to skip human words entirely. In reinforcement learning, [Zhu et al. (2022)](https://arxiv.org/abs/2203.08975) reviewed how cooperating agents learn compact signals under tight bandwidth, and [Bredell et al. (2024)](https://arxiv.org/abs/2412.06333) explored shared conventions in card games like Hanabi. Meanwhile, latent reasoning papers such as [Coconut (Hao et al., 2024)](https://arxiv.org/abs/2412.06769) and [CODI (2025)](https://arxiv.org/abs/2502.21074) fold step-by-step thinking into hidden internal vectors. *Coconut* improved branching graph-search tasks while still trailing written steps on exact arithmetic.
 
-Two ML threads try to drop human language completely. In multi-agent RL, [Zhu et al. (2022)](https://arxiv.org/abs/2203.08975) surveyed how policies learn when to message under tight bandwidth, and [Bredell et al. (2024)](https://arxiv.org/abs/2412.06333) showed shared conventions help partial-information games like Hanabi. On the latent reasoning side, [Coconut (Hao et al., 2024)](https://arxiv.org/abs/2412.06769) and [CODI (2025)](https://arxiv.org/abs/2502.21074) fold chain-of-thought into continuous hidden states. Coconut hit 97.0% vs. 77.5% CoT on ProsQA graph search, though it trailed text CoT on GSM8K math (34.1% vs. 42.9%).
+Putting those learned signals inside real software immediately hits three snags.
 
-Then you try putting one in a real product and hit three walls immediately.
+First, shipping agents rarely run identical model weights, so an internal vector from one model makes zero sense to another without custom translation layers. Second, humans and safety checks need to read proposed file edits, database queries, and web requests before approving them; nobody can inspect an opaque list of numbers by eye. Third, upgrading or fine-tuning a single model quietly breaks a private learned dialect. Plain English survives upgrades.
 
-Two shipping agents rarely share identical weights, so a latent vector from Model A is garbage to Model B without custom projection layers. A human or policy gate has to inspect file edits, SQL queries, and API calls before they run; you cannot diff or grep an opaque vector. And swapping or fine-tuning one model silently breaks a learned private dialect. English survives model upgrades.
+## What modern protocols actually standardize
 
-## What MCP, ACP, A2A, and ANP actually standardized
+As mapped in [Ehtesham et al.'s 2025 protocol survey](https://arxiv.org/abs/2505.02279), today's leading standards focus on plumbing and lifecycle instead of inventing a new language.
 
-As mapped in [Ehtesham et al.'s 2025 protocol survey](https://arxiv.org/abs/2505.02279), newer standards split by transport and lifecycle instead of inventing a new semantic language.
+MCP connects models to tools and files. ACP handles asynchronous multimodal tasks over standard web requests. A2A lets peer agents discover each other's abilities and hand off structured tasks, messages, and outputs. ANP addresses open-network discovery and identity across separate organizations.
 
-MCP (Model Context Protocol) runs JSON-RPC 2.0 over stdio or HTTP/SSE to wire models to tools and files. ACP (Agent Communication Protocol) uses REST and multipart MIME for async multimodal runs. A2A (Agent-to-Agent Protocol) delegates peer tasks through Agent Cards and typed `Task`, `Message`, and `Artifact` objects over JSON-RPC, gRPC, or HTTP. ANP (Agent Network Protocol) handles open-network discovery with W3C Decentralized Identifiers and JSON-LD.
+All four standardize **delivery, discovery, permissions, and task status**. Inside the message fields, they leave the actual content in plain English.
 
-All four standardize **framing, discovery, auth, and task state**. Inside the typed fields, they leave the payload as plain English.
+## Where I draw the line in practice
 
-## Where I draw the line
+Experimental neural languages belong inside isolated lab benchmarks until someone figures out how to read and translate them safely across different model families. For real workflows involving mixed models, human approvals, or audit logs, plain English inside strict fields stays the practical default.
 
-I keep experimental agent languages strictly inside isolated benchmarks until cross-model interpretability exists. For real agent handoffs involving multiple models, approvals, or audit logs, I stick to plain English wrapped in typed JSON.
-
-And when a token bill looks bad on a recurring task like checking an inbox or generating a daily brief, I stop trying to compress agent chatter. I write and test a deterministic script once, then let it run on a timer for 0 tokens.
+And whenever token costs climb on a repetitive routine like summarizing an inbox or checking a morning brief, shrinking agent chatter misses the easier fix: write one small deterministic script and let it run on a timer for zero tokens.
 
 ## Further reading
 
@@ -65,7 +62,6 @@ And when a token bill looks bad on a recurring task like checking an inbox or ge
 - [Training Large Language Models to Reason in a Continuous Latent Space / Coconut (arXiv:2412.06769)](https://arxiv.org/abs/2412.06769)
 - [CODI: Compressing Chain-of-Thought into Continuous Space via Self-Distillation (arXiv:2502.21074)](https://arxiv.org/abs/2502.21074)
 - Related: [Testing 'Neuralese' for Multi-Agent Token Costs: What I Measured](/blog/kv-cache-relay-vs-neuralese/)
-
 
 <style>
   .wsp-fig {
@@ -80,5 +76,11 @@ And when a token bill looks bad on a recurring task like checking an inbox or ge
     width: 100%;
     height: auto;
     border-radius: 6px;
+  }
+  .wsp-fig figcaption {
+    margin-top: .65rem;
+    font-size: .88rem;
+    line-height: 1.45;
+    color: var(--muted);
   }
 </style>

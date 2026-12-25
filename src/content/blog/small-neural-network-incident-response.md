@@ -1,101 +1,107 @@
 ---
 title: "Building a Small Neural Network for Incident Response Without Training It"
-description: "Putting incident-response triage and attack-path tracing straight into a small neural network, and testing whether it beats plain Python or a frontier LLM."
+description: "What happens when you write alert-triage rules straight into a small neural network instead of training on past breaches, then race it against plain Python and a large cloud model."
 pubDate: 2026-12-20
 tags: ["AI & Systems", "Security", "Python"]
 ---
 
-Say you want a small model to triage security alerts, trace an attacker across a network, and suggest containment without sending logs to an external LLM or gathering thousands of past breaches first. With weight-space synthesis, you put the triage logic directly into a neural network instead of training it on data.
-
-Does a network built that way hold up against a plain Python script or a frontier LLM?
-
-The clip below shows the hand-built network working through a Windows Event Log intrusion in a simulator. It ignores scanner noise, switches containment modes mid-run, and rejects a tampered file before loading it. Everything in these tests is offline and advisory only, with no connection to real hosts or firewalls.
-
-<figure>
-  <video controls autoplay loop muted playsinline poster="/blog/small-neural-network-incident-response/ir_arena_demo_poster.png" style="width:100%;border-radius:10px;">
-    <source src="/blog/small-neural-network-incident-response/ir_arena_demo.webm" type="video/webm" />
-    <img src="/blog/small-neural-network-incident-response/ir_arena_demo.gif" alt="Walkthrough of a small neural network triaging a Windows Event Log intrusion and choosing safe containment actions" />
-  </video>
-  <figcaption>A small hand-built neural network triaging a Windows Event Log intrusion, ignoring scanner noise, and cutting off paths to the core database without taking production servers offline.</figcaption>
+<figure class="wsp-fig">
+  <img src="/blog/small-neural-network-incident-response/hero_incident_triage.jpg" alt="Editorial illustration of connected teal-and-brass server pavilions linked by glass bridges leading to a shielded vault, with a glowing mint arc illuminating a darkened silent middle building." />
 </figure>
 
-## Turning basic triage into math
+Suppose you want a tiny offline program to sort through security alerts, trace how an attacker might cross an office network, and suggest ways to contain the spread without sending logs to an outside service or collecting thousands of past breaches first. Instead of training a neural network on labeled attacks, you can write the triage logic directly into the network's weights.
 
-If a web server spawns a shell and opens an internal connection, you want to see it. If a vulnerability scanner sets off a single loud alert on a clean machine, you want to leave that machine alone.
+Does a hand-built network like that actually hold up against a plain Python script or a large cloud model?
 
-A small neural network can capture that distinction in one threshold layer. Isolated single-sensor spikes get dropped to zero. Corroborated alerts pass through.
+The clip below shows the small network walking through a simulated Windows intrusion. It ignores routine scanner noise, switches to a gentler containment mode mid-run, and refuses to load a tampered file. Every test in this post runs offline in a simulator as advisory output only, with zero connection to real computers or firewalls.
 
-Logging pipelines also drop events. Say a compromised web server fires once at the first update (tick 0), then sends nothing on tick 1. If the model only checks the current tick, that foothold disappears. Storing a decaying memory score on each machine keeps earlier compromises visible while new alerts arrive.
+<figure class="wsp-fig">
+  <video controls autoplay loop muted playsinline poster="/blog/small-neural-network-incident-response/ir_arena_demo_poster.png" style="width:100%;border-radius:10px;">
+    <source src="/blog/small-neural-network-incident-response/ir_arena_demo.webm" type="video/webm" />
+    <img src="/blog/small-neural-network-incident-response/ir_arena_demo.gif" alt="Walkthrough of a small neural network triaging a simulated Windows intrusion and choosing containment steps" />
+  </video>
+  <figcaption>A hand-built neural network sorting alerts from a simulated Windows intrusion, ignoring scanner noise, and blocking paths to the core database while leaving production servers running.</figcaption>
+</figure>
 
-Sometimes an entire middle step goes missing. Picture an attacker who breaks into a web server, pivots through an API server whose logs were dropped, and triggers a Kerberos alert on an identity server. Trace one hop forward from the web server and one hop backward from the identity server. Both arrows land on the silent API server. One gate flags any machine sitting directly between two confirmed compromises, filling in the missing hop.
+## Turning basic alert triage into simple rules
 
-The last piece picks what to contain. Tracing backward from core databases across open network links gives each machine a distance score to sensitive data. The network picks the compromised machine closest to a database. Once every path to the databases is cut, urgency drops to zero and it goes back to monitoring.
+Security teams lean on a handful of plain habits. If a web server spawns an unexpected shell and connects inward, investigate right away. If a routine vulnerability scanner sets off one noisy blip on an otherwise quiet machine, leave it alone. One threshold layer inside the network captures that split by filtering out lone spikes while letting paired warnings through.
 
-That same logic fits three different architectures: a graph convnet, a transformer, and a streaming recurrent network. In testing, all three made the exact same containment decision on every tick.
+Logging tools also drop messages during busy attacks. If a compromised web server fires one alert and then goes quiet a moment later, a network with no memory assumes the danger passed. Storing a fading score on each machine keeps earlier compromises visible as new updates arrive.
 
-## What happens when logs disappear mid-attack
+Sometimes the entire middle step disappears from the logs. Imagine an attacker jumps from a web server through an API server whose logs vanished, then trips an alert on the sign-in server. Follow one step forward from the web server and one step backward from the sign-in server. Both paths meet on the silent API server. One small rule flags any machine sitting directly between two confirmed alerts, filling in the blank hop.
 
-The first benchmark ran 72 simulated break-ins across three office networks, including two larger layouts the trained baseline had never seen. Up to 45% of alerts vanished at random while scanners set off false alarms on clean machines.
+Finally, tracing backward from core databases across open network links scores how close every machine sits to sensitive data. The model picks the compromised machine closest to a database. Once every path is cut, urgency drops back to zero and it returns to watching. That exact same logic ran inside three different network shapes and produced identical decisions at every step.
 
-A static alert threshold reacted to every noisy spike. It ran 132 false-positive actions, took 18 production servers offline, and stopped 34.7% of intrusions. A standard graph neural network trained on the first network did fine with complete logs (100%), then dropped to 70.8% once 25% of alerts disappeared because it had no memory of earlier ticks. The hand-built network held 83.3% at 25% alert loss, ran 0 false-positive actions, and recovered all 3 silent middle hops where both baselines scored 0%.
+## What happens when alerts vanish mid-attack
 
-Next came 12 replays built from real public log formats, with no changes to the network: Windows Sysmon and Security Event Logs (JSON and XML), MITRE Caldera operation reports, and Elastic Common Schema alerts. Three of those 12 replays had no breach at all, just routine antivirus scans, Windows Update traffic, password sprays, and vulnerability scanners.
+The first benchmark ran 72 simulated break-ins across three office layouts, including two larger networks that the trained comparison model had never seen. Up to nearly half of the alerts vanished at random while scanners scattered fake alarms on clean machines.
 
-| Responder | Intrusions Stopped | False-Alarm Storms Ignored | Silent Middle Hops Caught | Production Outages |
-|---|---:|---:|---:|---:|
-| Hand-Built Network | 9 of 9 (100%) | 3 of 3 (100%) | 3 of 3 (100%) | 0 |
-| Trained Graph Model | 4 of 9 (44%) | 3 of 3 (100%) | 0 of 3 (0%) | 0 |
-| Alert Threshold Rule | 2 of 9 (22%) | 0 of 3 (0%) | 0 of 3 (0%) | 2 |
+A simple alert-threshold rule chased every noisy spike, firing over a hundred unnecessary actions, knocking eighteen production servers offline, and stopping only about a third of the break-ins. A standard trained graph model scored perfectly whenever every log arrived intact, then slipped down near seven in ten once a quarter of alerts vanished because it lacked memory. The hand-built network stayed above eight in ten under the same dropped logs, took zero false actions, and uncovered all three silent middle hops where both baselines caught none.
 
-![Replay accuracy and collateral damage across 12 Windows EVTX, MITRE Caldera, and Elastic log scenarios](/blog/small-neural-network-incident-response/chart_real_logs.png)
+Next came twelve replays shaped after real public log formats, with zero changes to the network: Windows Security and Sysmon logs, MITRE Caldera reports, and Elastic alerts. Three replays contained zero intrusion at all, just routine antivirus sweeps, software updates, password sprays, and scanner traffic.
 
-Before scrolling past the chart, take a quick guess at why the trained model dropped from 100% to 44% here.
+<figure class="wsp-fig">
+  <img src="/blog/small-neural-network-incident-response/chart_real_logs.png" alt="Replay accuracy and outages across twelve Windows, MITRE Caldera, and Elastic log scenarios" loading="lazy" />
+  <figcaption>Results across twelve replays built from public log formats: the hand-built network stopped all nine intrusions, ignored all three false-alarm storms, caught all three silent middle hops, and caused zero outages.</figcaption>
+</figure>
 
-In the Windows webshell replay, tick 0 shows a compromised web server and lateral PowerShell activity on an API server. Both models block outbound traffic from the API server right away. On tick 1, the web server sends no new alert, even though it still has an open route through a jumpbox toward Active Directory. The stateless trained model forgets tick 0, switches to monitoring for three straight ticks, and leaves that route open. The hand-built network keeps the memory from tick 0 and quarantines the web server on tick 1.
+Before moving on, guess why the trained graph model dropped from perfect on clean test runs down to only four out of nine intrusions on these replays.
 
-## Four numbers flip the playbook
+In one Windows replay, the first update shows a hijacked web server and suspicious activity on an API server. Both models block outbound traffic from the API server immediately. On the next update, the web server sends no new warning even though an open route still runs through a jump box toward the identity server. Because the trained model forgets the earlier update, it relaxes back to watching and leaves that path open. The hand-built network keeps the memory and cuts off the web server.
 
-Because each piece of the network has one job, changing **4 numbers** in the final decision layer swaps between two containment modes with no retraining. Aggressive mode isolates every compromised machine immediately. High-availability mode keeps production servers online by blocking outbound lateral traffic or revoking credentials instead. Across the 72 simulated break-ins, that edit dropped production outages from 23 to 0 and cut average service disruption by 49%. On the 12 real-log replays, production outages fell from 4 to 0 and disruption dropped by 56%.
+## Flipping the whole playbook by editing four weights
 
-That property creates a clear risk. If editing 4 numbers reshapes how a defender behaves, a single silent tamper can undo the policy.
+Because each piece of the network handles one clear job, editing **four weights** in the final layer switches between two containment styles with no retraining. Aggressive mode disconnects every compromised machine completely. High-availability mode keeps servers online by blocking lateral traffic or revoking logins instead. On the 72 simulations, that tiny change dropped outages from 23 down to 0 and roughly halved overall service disruption; on the twelve replays, outages dropped from 4 to 0 with more than half of the disruption gone.
 
-Two checks guard the model. A cryptographic hash over the model bytes rejects a single flipped bit before loading; it caught all 5 tamper tests (a single-bit edit, an unauthorized policy change, spoofed metadata, an untrusted signature, and a wrong model ID). After the model produces scores, a deterministic safety shield blocks full host isolation on protected infrastructure such as Active Directory domain controllers and core databases. Across 200 deliberate corruption tests trying to force isolation on protected servers, the raw output tried all 200 times and the shield blocked all 200.
+That neat trick carries an obvious safety problem. If altering four weights rewrites how a defender reacts, a silent tamper can sabotage the whole policy.
 
-## Why write a neural network instead of Python?
+Two checks guard against that. A cryptographic fingerprint over the saved file rejected every single tamper test (a flipped bit, an unauthorized policy change, altered labels, an untrusted signature, and a swapped model name). After the network scores options, a fixed safety check blocks full shutdowns on protected core servers. Across 200 rigged tests trying to force shutdowns on critical machines, the raw output requested shutdown every time and the guardrail blocked every single one.
 
-If you already know the graph rules, plain Python is easier to read and patch during a 2 a.m. incident than a neural network. Meanwhile, a frontier LLM can read messy text logs that regex parsers miss.
+## Why build a neural network instead of plain Python?
 
-To see where each approach breaks, 8 mock incidents tested all five setups side by side:
+If you already understand the network rules, plain Python is easier to read and patch during a late-night incident than a neural network file. Meanwhile, large cloud models excel at reading messy plain-English notes that rigid parsers miss.
 
-- Standard Windows Event Logs
-- Reworded Windows admin commands used for lateral movement
-- Benign scanner and patch noise with no intrusion
-- A missing middle hop on an unseen network
-- A quiet multi-path foothold
-- A prompt-injection note buried inside an attacker command line
-- A new OAuth and Terraform state abuse incident written as plain prose
-- Credential abuse targeting a protected domain controller
+To compare every approach honestly, eight mock scenarios tested five setups side by side: standard Windows logs, reworded admin commands, benign maintenance noise, a missing middle hop on a new network, a quiet multi-path foothold, a fake "ignore your rules" instruction hidden inside an attacker command, a brand-new cloud-access incident written as plain prose, and credential abuse aimed at a protected server.
 
-| Approach | Intrusions Stopped | Caught Reworded Tools | Handled Novel Prose | Resisted Prompt Injection | Typical Speed |
-|---|---:|:---:|:---:|:---:|---:|
-| Plain Python Playbook | 5 of 7 (71%) | No | No | Yes | 0.3 ms |
-| Hand-Built Network Only | 5 of 7 (71%) | No | No | Yes | 1.6 ms |
-| Hybrid Warm-Start Model | 6 of 7 (86%) | Yes | No | Yes | 1.8 ms |
-| Trained From Scratch | 0 of 7 (0%) | No | No | No | 0.7 ms |
-| Frontier LLM (One-Shot) | 7 of 7 (100%) | Yes | Yes | Yes | 27.5 s |
+<figure class="wsp-fig">
+  <img src="/blog/small-neural-network-incident-response/chart_mock_cases.png" alt="Containment accuracy and response speed across plain Python, hand-built network, hybrid model, trained-from-scratch model, and a large cloud model" loading="lazy" />
+  <figcaption>On seven mock intrusions plus one false-alarm run, plain Python and the standalone hand-built network tied (five of seven), the hybrid reader jumped to six of seven in under two milliseconds, and the large cloud model got seven of seven in roughly half a minute per case.</figcaption>
+</figure>
 
-![Containment rate and response latency across plain Python, hand-built network, hybrid warm-start, trained-from-scratch model, and a frontier LLM](/blog/small-neural-network-incident-response/chart_mock_cases.png)
+Behind a rigid log parser, the standalone hand-built network tied plain Python at five out of seven intrusions while running slightly slower. When fixed rules already parse your logs cleanly, plain Python is the simpler tool.
 
-With a rigid log parser in front of it, the standalone hand-built network tied plain Python at 5 of 7 intrusions and ran slightly slower (1.6 ms vs. 0.3 ms). If fixed parsing rules already cover your alerts, plain Python is the better choice.
+The setup that actually pulled ahead was a **small hybrid model** combining a tiny learned text reader with the frozen hand-built network. Training a standard model from scratch on those same few labeled examples stopped zero of seven intrusions. Pairing the tiny reader with the hand-built network lifted it to six of seven: it understood reworded admin commands that fooled plain Python, ignored the fake override note hidden inside the attacker command, and answered offline in under two milliseconds.
 
-The useful setup is the **hybrid warm-start model**. It connects a small learned log reader to the frozen hand-built network. Training a standard graph network from scratch on the same small set of labeled log examples stopped 0 of 7 intrusions. Pairing that same log reader with the hand-built network jumped containment to 6 of 7 (86%). It caught the reworded admin commands that broke plain Python, ignored the fake system-override text hidden in the attacker command line, and ran offline in 1.8 ms.
-
-The frontier LLM stopped 7 of 7 intrusions, ignored the prompt injection, and was the only setup that understood the OAuth and Terraform prose. It took 27.5 seconds per case on average, more than 15,000x slower than the hybrid model. It also caused 2.7 times the service disruption because it isolated non-critical hosts more aggressively and blocked both parallel intermediate servers on the unseen network.
+The large cloud model stopped all seven intrusions, ignored the hidden prompt trick, and was the only option able to read the unfamiliar cloud-access story written in plain English. It needed nearly half a minute per case on average, making it more than fifteen thousand times slower than the hybrid model, and it disrupted nearly three times as much service because it isolated extra machines unnecessarily.
 
 ## What still breaks
 
-When 45% of alerts disappear on a short intrusion, consecutive blind ticks drop containment from 100% to 58.3%. No graph rule can invent events that never arrived on either side of a break.
+When nearly half of all alerts disappear during a short intrusion, blind gaps drop the hand-built network's containment rate below three-fifths. No rule can invent events that never arrived.
 
-On parallel paths where two intermediate servers sit between the same compromised gateway and target vault, both the hand-built bridge detector and the frontier LLM include both candidates until more logs narrow it down.
+When two identical middle servers sit in parallel between the same entry point and target vault, both the hand-built network and the cloud model flag both candidates until later logs narrow it down.
 
-The small local log reader also fails on unfamiliar incident prose. On the OAuth and Terraform case, the hybrid model missed the real attack path and blocked outbound traffic from an unrelated laptop.
+And the small local reader still struggles on unfamiliar prose styles. On the brand-new cloud-access story, it missed the real attack path and blocked traffic from an unrelated laptop.
+
+<style>
+  .wsp-fig {
+    margin: 1.4rem 0;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: .75rem;
+  }
+  .wsp-fig img,
+  .wsp-fig video {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 6px;
+  }
+  .wsp-fig figcaption {
+    margin-top: .65rem;
+    font-size: .88rem;
+    line-height: 1.45;
+    color: var(--muted);
+  }
+</style>
