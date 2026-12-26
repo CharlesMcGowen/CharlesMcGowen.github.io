@@ -19,6 +19,8 @@ const jsonLd = {
   '@type': 'BlogPosting',
   headline: entry.data.title,
   description: entry.data.description,
+  abstract: entry.data.summary,
+  inLanguage: 'en-US',
   datePublished: entry.data.pubDate.toISOString(),
   url: canonicalUrl,
   mainEntityOfPage: { '@type': 'WebPage', '@id': canonicalUrl },
@@ -44,6 +46,10 @@ const jsonLd = {
     <p class="post-meta"><a href={withBase('/blog/')}>&larr; Blog</a> &middot; <time datetime={fmt(entry.data.pubDate)}>{fmt(entry.data.pubDate)}</time></p>
     <h1>{entry.data.title}</h1>
     <div>{entry.data.tags.map((t) => <span class={`badge ${badgeClass(t)}`}>{t}</span>)}</div>
+    <aside class="post-summary" aria-labelledby="post-summary-heading">
+      <h2 id="post-summary-heading" class="post-summary-label">Summary</h2>
+      <p>{entry.data.summary}</p>
+    </aside>
     <div class="body"><Content /></div>
   </article>
 </Base>

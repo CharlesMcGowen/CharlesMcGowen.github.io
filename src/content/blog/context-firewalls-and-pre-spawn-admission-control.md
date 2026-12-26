@@ -1,6 +1,7 @@
 ---
 title: "Stopping a 53M-Token Agent Runaway: Context Firewalls and Pre-Spawn Admission Control"
 description: "How an unguarded multi-agent run burned 53 million tokens across 13 sessions, and the four-check gate built to stop it."
+summary: "Tracing an unguarded multi-agent run that burned 53.34 million tokens across 13 sessions pinned the waste on three bugs: copying multi-megabyte parent chat logs into child workers, running duplicate parallel tasks, and fanning out read-only status checks across paid models. Putting one local SQLite check (published as agent-budget-gate) in front of every worker launch caps handoff notes at 3,200 characters, limits read-only checks to 1 worker at a time, reserves token budgets up front, and drops duplicate jobs."
 pubDate: 2026-12-15
 tags: ["AI & Systems", "Security", "Python"]
 ---

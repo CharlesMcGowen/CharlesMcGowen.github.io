@@ -1,6 +1,7 @@
 ---
 title: "Tools Born Out of Annoyance: Raw-Socket Smugglers, Fake-Recruiter Phishing Filters, and Visualizers"
 description: "Three small tools built to scratch an itch: raw-socket HTTP smugglers, Erika, and the Nmap Timing Visualizer."
+summary: "Overview of three small security utilities built for daily workflows: raw Python socket and ssl scripts that preserve malformed HTTP framing bytes without library normalization, Erika (a CLI monitor using Gmail OAuth2 and threat scoring to flag fake-recruiter phishing), and an interactive browser visualizer for Nmap T0 through T5 timing templates."
 pubDate: 2026-12-10
 tags: ["Security", "Python"]
 ---

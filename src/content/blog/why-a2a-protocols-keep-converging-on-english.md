@@ -1,6 +1,7 @@
 ---
 title: "Agent-to-Agent Languages: Why Production Systems Still Speak Structured English"
 description: "From 1990s formal rulebooks and research neural codes to modern protocols like MCP and A2A, why real multi-agent software keeps returning to plain English inside simple envelopes."
+summary: "Reviewing three generations of multi-agent communication shows why modern interoperability standards (MCP, ACP, A2A, and ANP) standardize transport, discovery, permissions, and task state while keeping message payloads in plain English. Classic formal ontologies like KQML and FIPA-ACL become expensive to maintain across shifting tools, and learned continuous vector codes break across mixed model families, model upgrades, and human approval audits."
 pubDate: 2026-12-15
 tags: ["AI & Systems"]
 ---

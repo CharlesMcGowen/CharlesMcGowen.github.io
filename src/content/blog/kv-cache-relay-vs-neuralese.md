@@ -1,6 +1,7 @@
 ---
 title: "Testing 'Neuralese' for Multi-Agent Token Costs: What I Measured"
 description: "Sharing a model's cache between two calls saves tokens and cost, yet turns out to be ordinary prefix caching rather than a secret neural language."
+summary: "Sharing a model's reading cache between two calls to the same model on 24 miniF2F Lean 4 theorem prompts cut total tokens by roughly 38% and estimated cost by roughly 24% on Qwen2.5-0.5B-Instruct, working as standard prefix caching rather than a new language. Running the benchmark also exposed three practical catches: mismatched turn markers wiped out the savings, tiny fifth-decimal-place rounding differences made word-by-word replies diverge on all 24 prompts, and raw cache files grew from roughly 3 MB per hop at 0.5B weights to over 50 MB at 3.8B weights."
 pubDate: 2026-12-11
 tags: ["AI & Systems", "Python"]
 ---

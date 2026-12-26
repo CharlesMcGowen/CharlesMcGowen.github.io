@@ -1,6 +1,7 @@
 ---
 title: "How to Know a Game Is Actually Winnable Before Anyone Plays It"
 description: "Moving from fast-forwarded background playthroughs to Lean 4 level proofs and self-checking Rattle code so generated game levels cannot trap the player."
+summary: "Automated game verification across offline browser and 3D titles progressed from headless replay tests to Lean 4 reachability proofs and total Rattle functions that reject arithmetic overflow and inescapable traps at compile time. An outer verification gate pins specification hashes, runs deliberate rule mutations to confirm broken levels fail compilation, and separates proven guarantees from playtested software."
 pubDate: 2026-12-24
 tags: ["AI & Systems", "Python"]
 ---

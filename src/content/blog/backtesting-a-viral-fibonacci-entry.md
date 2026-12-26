@@ -1,6 +1,7 @@
 ---
 title: "I Backtested a Viral Fibonacci Entry on Crypto. Random Picks Did Better."
 description: "A short trading video says to buy the pullback into a Fibonacci zone. I tested every setup on nine months of Kraken crypto prices. It lost before fees and trailed random picks."
+summary: "Testing a viral Fibonacci pullback entry across eligible USD spot pairs on Kraken from January through September 2026 produced 2,746 one-hour trades and 6,136 fifteen-minute trades. Roughly three in ten trades won, average return was negative even before fees and spread across all three quarters, and buying random active coins at the same timestamps with identical stop and target distances beat the rule in 100 of 100 comparison runs."
 pubDate: 2026-12-21
 tags: ["Python", "Notes"]
 ---

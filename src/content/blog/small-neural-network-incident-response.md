@@ -1,6 +1,7 @@
 ---
 title: "Building a Small Neural Network for Incident Response Without Training It"
 description: "What happens when you write alert-triage rules straight into a small neural network instead of training on past breaches, then race it against plain Python and a large cloud model."
+summary: "Encoding alert-triage, fading host memory, missing-hop inference, and database-distance scoring directly into a small neural network contained simulated intrusions across 72 noisy network runs and 12 Windows, MITRE Caldera, and Elastic log replays with zero outages, whereas a stateless trained graph model dropped to 4 of 9 replay intrusions when alerts went quiet. Editing 4 final-layer weights switched containment from full host isolation to high-availability mode, and pairing a small learned text reader with the frozen network solved 6 of 7 mock cases offline in under 2 ms."
 pubDate: 2026-12-20
 tags: ["AI & Systems", "Security", "Python"]
 ---

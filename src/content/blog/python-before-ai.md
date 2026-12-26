@@ -1,6 +1,7 @@
 ---
 title: "Why Low-Level Python Still Matters When Reviewing AI Code"
 description: "Writing raw-socket scripts makes it much faster to spot subtle bugs in LLM-generated code."
+summary: "Writing raw Python socket and ssl tools by hand makes reviewing AI-generated code faster and catches subtle defects that pass casual inspection. Common failure modes in generated networking and security code include hallucinated standard-library parameters, silently disabled TLS certificate checks, normalized HTTP CRLF or framing headers, and missing socket timeouts."
 pubDate: 2026-12-10
 tags: ["Python", "AI & Systems"]
 ---

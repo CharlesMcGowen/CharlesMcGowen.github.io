@@ -1,6 +1,7 @@
 ---
 title: "Generating Model Weights from Latent Vectors: Inside a Mixture-of-Experts Weight Generator"
 description: "How a small weight generator turns a compact summary vector into a ready-to-load language add-on or standalone model, and what breaks when you feed it an entire 1828 algebra textbook."
+summary: "A small weight generator shrinks reference passages into a 64-number summary vector, blends two of six stored templates, and writes a GPT-2 add-on file in milliseconds while protecting everyday English. Feeding all of Euler's 1828 Elements of Algebra from back to front instead of front to back changed the generated weights only by tiny rounding noise because averaging chunks erases chapter order, and plain text or simple structured messages beat 64-number summaries on two-fraction word problems where word order decides which number gets subtracted."
 pubDate: 2026-12-24
 tags: ["AI & Systems", "Python"]
 ---

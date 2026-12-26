@@ -1,6 +1,7 @@
 ---
 title: "When SKILL.md Helps vs. Hurts Small Local Models"
 description: "Screening 141 agent instruction packs caught private network addresses and home folder paths, and small paired tests showed extra instructions can fix project tasks while hurting a basic one."
+summary: "Screening 141 agent SKILL.md folders with fast offline checks flagged 6 folders leaking private local network addresses, personal home folder paths, or missing files before any model loaded. Across 12 paired single-turn tests on gemma3:4b and qwen2.5:7b, adding project-specific guides lifted cold 0-for-6 scores to 3 of 3 on qwen2.5:7b and 2 of 3 on gemma3:4b, while extra instructions caused qwen2.5:7b to fail a basic regression-testing question it passed on its own."
 pubDate: 2026-12-15
 tags: ["AI & Systems", "Security", "Python"]
 ---

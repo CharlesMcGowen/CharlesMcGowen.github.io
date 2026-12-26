@@ -1,6 +1,7 @@
 ---
 title: "Cat and Vacuum AI: Writing Neural Network Weights for Both Sides of Midnight Snack"
 description: "A small grid game my daughter loved turned into a four-part look at writing neural network weights straight from rules, then putting hand-built brains on both the cat and the robot vacuums."
+summary: "Replacing scripted patrol loops in the Midnight Snack grid game with live chasing neural networks (<100 active weights per robot vacuum) dropped a local-neighborhood cat network to 3 wins out of 12 games due to short sightlines. Expanding the cat policy to a nine-head attention network with two-tile lookahead rays and room-wide distance tie-breakers raised wins to 8 of 12 at roughly 60 ms per turn in JavaScript, while editing 3 readout weights turned the chaser vacuum into a choke-point blocker."
 pubDate: 2026-12-20
 tags: ["AI & Systems", "Python"]
 ---

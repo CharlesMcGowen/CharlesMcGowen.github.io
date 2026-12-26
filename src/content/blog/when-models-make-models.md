@@ -1,6 +1,7 @@
 ---
 title: "When Models Make Models: From OpenAI's EIM-1 'Daughter' to Single-Pass Weight Generation"
 description: "OpenAI's EIM-1 agents built smaller language models by running training scripts. Here is a plain-English look at what happens when one model tries to write another model's weights in a single step, where it works, and where it breaks."
+summary: "After upfront training on one desktop GPU, a weight generator wrote standalone TinyStories language models in under a millisecond, though shuffling the order of internal parts across identical puzzle models caused averaged weights to cancel out and drop wins to zero. Keeping GPT-2 frozen and generating small add-on files from research papers preserved everyday English only when paired with a plain-English safety rule, stacking four add-ons failed unless each update stayed in its own separate direction, and wrong-subject test papers showed most gains came from academic phrasing rather than memorized facts."
 pubDate: 2026-12-24
 tags: ["AI & Systems", "Python"]
 ---

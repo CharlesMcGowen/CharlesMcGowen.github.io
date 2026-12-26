@@ -1,6 +1,7 @@
 ---
 title: "Writing Neural Network Weights Directly: An Educational Walkthrough"
 description: "An educational look at a 1,158-weight neural network written directly from game rules instead of training, plus how to read a .safetensors file safely, test weight edits, and catch a float32 rounding trap in tamper checks."
+summary: "A five-layer neural network with 1,158 weights (909 exact zeros and 249 non-zero weights) calculated straight from game rules in 3.71 ms won all 28 benchmark nights, including unseen floor layouts and two-vacuum boards where a 139,285-weight trained CNN dropped to 0 of 8 and 2 of 12. The walkthrough opens the saved .safetensors file in standard Python, edits small groups of weights to switch specific behaviors on and off, and shows why tiny decimal edits that round away inside 32-bit floats need single-bit digital fingerprint checks (packaged in safetensors-audit)."
 pubDate: 2026-12-18
 tags: ["AI & Systems", "Security", "Python"]
 ---

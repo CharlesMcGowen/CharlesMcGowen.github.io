@@ -1,6 +1,7 @@
 ---
 title: "What Keeps Two Rings Apart? A Chip-Splitting Puzzle and a Tiny Text Test"
 description: "An interactive ring puzzle, a census across nearly eight hundred thousand board positions, machine-checked proofs in Lean 4, and a two-computer test where plain text beat a learned packet."
+summary: "Enumerating all 797,148 legal configurations of a reversible chip-splitting ring puzzle from 3 to 12 spots revealed 39,269 disconnected components and over 13,000 frozen states at size 12, with Lean 4 proofs certifying obstructions that share identical chip totals and circular moments. When two machines had to transmit a hidden 14-spot alternating parity split to pass a strict move verifier, a 14-byte plain-text bitstring scored 1,536 of 1,536 across all three runs while a 16-byte learned float packet collapsed to 8 of 256 on two of three runs."
 pubDate: 2026-12-15
 tags: ["AI & Systems", "Python"]
 ---

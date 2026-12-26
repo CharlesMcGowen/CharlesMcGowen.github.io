@@ -1,6 +1,7 @@
 ---
 title: "When Nine Seconds of Raw Bytes Beat Fifty Million Trained Weights"
 description: "What happens when you skip neural network weights and race a 9-second byte count table, a 17-second suffix array, and 15 lines of fraction code against 51.1M and 124.4M trained models on unseen college textbooks and 1828 algebra problems."
+summary: "On five unseen OpenStax college science and math chapters, an 8-character byte count table built in 9.08 seconds on CPU (1.52 bits per byte) and a 17.15-second suffix-array phrase index attached to an older model (1.67 bits per byte) both beat a 51.1-million-weight neural network trained on the same 21.8 MB textbook corpus (1.81 bits per byte), while pretrained 124.4-million-weight GPT-2 led long-range 250-blank word choice at 97.2% versus 68.8% for pure bytes. On 360 two-digit fraction word problems where standalone GPT-2 scored 0 of 360, pairing 15 lines of exact fraction code with a zero-weight gzip matcher solved 230 of 360 (63.9%), and a 9,219-weight translator on GPT-2 features reached up to 75.0%."
 pubDate: 2026-12-24
 tags: ["AI & Systems", "Python"]
 ---

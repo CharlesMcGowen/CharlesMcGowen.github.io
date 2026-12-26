@@ -1,6 +1,7 @@
 ---
 title: "The Fibonacci Entry Made Money on Stocks. So Did Picking at Random."
 description: "I ran the same viral Fibonacci pullback rule on twenty years of S&P 500 stocks. It turned a profit on both charts, and random picks bought at the same times earned almost the same amount."
+summary: "Running the same fixed Fibonacci pullback rule across 606 current and former S&P 500 stocks from 2006 through December 2026 generated over 10,000 daily trades and 8,400 hourly trades. Although daily trades averaged roughly 2% gain in a rising market, cleaning recycled tickers, missing dividends, bad hourly bars, and 103 removed index members dropped the rule below the pass threshold, beating only 88 of 100 random stock-picking baselines on daily bars and 31 of 100 on hourly bars."
 pubDate: 2026-12-22
 tags: ["Python", "Notes"]
 ---
