@@ -33,12 +33,19 @@ const canonicalUrl = new URL(path, Astro.site);
 const ogImageUrl = new URL(withBase(ogImage), Astro.site);
 const rssHref = withBase('/rss.xml');
 
-// Only the configured Pages build should report visits. Leave local previews and forks alone.
-const analyticsToken = import.meta.env.PROD && import.meta.env.PUBLIC_CF_WEB_ANALYTICS_TOKEN?.trim();
-const beaconUrl = 'https://static.cloudflareinsights.com/beacon.min.js';
-const scriptSrc = analyticsToken ? `'self' ${beaconUrl}` : "'self'";
-const connectSrc = analyticsToken ? 'https://cloudflareinsights.com/cdn-cgi/rum' : "'none'";
-const csp = `default-src 'self'; script-src ${scriptSrc}; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src ${connectSrc}; object-src 'none'; base-uri 'self'; form-action 'none';`;
+// The Google tag loads the web stream. Its measurement ID also controls opt-out.
+const tagId = import.meta.env.PROD ? import.meta.env.PUBLIC_GA_TAG_ID?.trim() : '';
+const measurementId = import.meta.env.PROD ? import.meta.env.PUBLIC_GA_MEASUREMENT_ID?.trim() : '';
+if ((tagId || measurementId) && (!/^GTM-[A-Z0-9]+$/.test(tagId || '') || !/^G-[A-Z0-9]+$/.test(measurementId || ''))) {
+  throw new Error('Supply both the Google tag ID (GTM-) and GA4 measurement ID (G-), or leave both empty.');
+}
+const privacyHref = withBase('/privacy/');
+const tagHost = 'https://www.googletagmanager.com';
+const reports = 'https://*.google-analytics.com https://analytics.google.com https://*.analytics.google.com';
+const scriptSrc = measurementId ? `'self' ${tagHost}` : "'self'";
+const imgSrc = measurementId ? `'self' data: ${tagHost} https://*.google-analytics.com` : "'self' data:";
+const connectSrc = measurementId ? `${tagHost} ${reports}` : "'none'";
+const csp = `default-src 'self'; script-src ${scriptSrc}; style-src 'self' 'unsafe-inline'; img-src ${imgSrc}; font-src 'self'; connect-src ${connectSrc}; object-src 'none'; base-uri 'self'; form-action 'none';`;
 ---
 
 <!doctype html>
@@ -48,6 +55,9 @@ const csp = `default-src 'self'; script-src ${scriptSrc}; style-src 'self' 'unsa
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta http-equiv="Content-Security-Policy" content={csp} />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
+    {measurementId && (
+      <script is:inline defer src={withBase('/site-analytics.js')} data-tag-id={tagId} data-measurement-id={measurementId}></script>
+    )}
     {path === homeHref && (
       <meta name="google-site-verification" content="bFMltIf82EH1GXS-sPkEkDrEwmnqvnV50sR0-thQnVE" />
     )}
@@ -84,16 +94,25 @@ const csp = `default-src 'self'; script-src ${scriptSrc}; style-src 'self' 'unsa
         </nav>
       </div>
     </header>
+    {measurementId && path !== privacyHref && (
+      <aside id="analytics-prompt" aria-label="Analytics cookies" hidden>
+        <div class="wrap analytics-row">
+          <span>May I use Google Analytics cookies to see which articles people read? <a href={privacyHref}>Privacy details</a></span>
+          <span class="analytics-buttons">
+            <button type="button" data-analytics-choice="yes">Allow</button>
+            <button type="button" data-analytics-choice="no">Decline</button>
+          </span>
+        </div>
+      </aside>
+    )}
     <main>
       <div class="wrap"><slot /></div>
     </main>
     <footer class="site">
       <div class="wrap">
         Built with Astro &middot; <a href="https://github.com/CharlesMcGowen">GitHub</a> &middot; <a href="https://infosec.exchange/@ChickenPwny">Mastodon</a> &middot; <a href={rssHref}>RSS</a>
+        {measurementId && <span> &middot; <a href={privacyHref}>Privacy &amp; cookies</a></span>}
       </div>
     </footer>
-    {analyticsToken && (
-      <script is:inline type="module" src={beaconUrl} data-cf-beacon={JSON.stringify({ token: analyticsToken })}></script>
-    )}
   </body>
 </html>

@@ -20,6 +20,6 @@ GitHub profile README: [CharlesMcGowen/CharlesMcGowen](https://github.com/Charle
 
 The homepage tag in `src/layouts/Base.astro` verifies the HTTPS URL-prefix property in Google Search Console. Keep it in place when updating the layout. In **Performance → Pages**, filter URLs containing `/blog/` for clicks and impressions from Google Search.
 
-The Pages build reads the GitHub Actions repository variable `CLOUDFLARE_WEB_ANALYTICS_TOKEN`. Use only the public site identifier from Cloudflare Web Analytics’ manual installation snippet. Never put an API key or account credential here. After changing the variable, run **Deploy to GitHub Pages**. An empty variable leaves the beacon disabled.
+The Pages build uses two public GitHub Actions repository variables, `GA_TAG_ID` (the GTM- ID in Google's installation instructions) and `GA_MEASUREMENT_ID` (the G- ID for the GA4 web stream). After changing them, run **Deploy to GitHub Pages**. Leave both empty to disable analytics. The site only loads the Google tag on the live domain when a visitor allows analytics. Visitors can change that choice at [Privacy & cookies](https://charlesmcgowen.github.io/privacy/).
 
-In Cloudflare Web Analytics, choose **Page views** and use **Path** to compare article URLs. The exact path `/blog/` is the article listing. Use **Referer** to see which external sites sent traffic.
+In Google Analytics, open **Reports → Pages and screens** and select **Page path and screen class**. Search for `/blog/` to compare **Views** and **Active users** by article. The exact path `/blog/` is the article listing. Use **Realtime pages** to check recent visits.

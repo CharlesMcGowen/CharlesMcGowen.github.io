@@ -92,6 +92,24 @@ nav.main a[aria-current="page"] { color: var(--accent); border-bottom-color: var
 main { padding: 2.2rem 0 3.5rem; }
 footer.site { border-top: 1px solid var(--brass); color: var(--muted); font-size: .9rem; padding: 1.4rem 0 2rem; }
 
+#analytics-prompt { background: var(--bg-elev); border-bottom: 1px solid var(--border); }
+.analytics-row {
+  display: flex; align-items: center; justify-content: space-between; gap: .7rem 1rem;
+  flex-wrap: wrap; padding-block: .8rem; color: var(--muted); font-size: .9rem; line-height: 1.45;
+}
+.analytics-row > span:first-child { flex: 1 1 24rem; }
+.analytics-row a { white-space: nowrap; text-decoration: underline; }
+.analytics-buttons { display: flex; flex-wrap: wrap; gap: .55rem; }
+.analytics-buttons button {
+  color: var(--text); background: var(--bg-card); border: 1px solid var(--border);
+  font: inherit; font-weight: 600; border-radius: 6px; padding: .45rem .9rem; cursor: pointer;
+}
+.analytics-buttons button:is(:hover, :focus-visible, [aria-pressed="true"]) {
+  border-color: var(--accent); color: var(--accent); background: var(--accent-soft);
+}
+#analytics-settings { margin-top: 1.5rem; }
+#analytics-settings h2 { margin-top: 0; }
+
 h1, h2, h3 { line-height: 1.25; }
 h1, h2 { font-family: var(--display-font); }
 h1 { font-size: 2.1rem; margin: 0 0 .6rem; }
