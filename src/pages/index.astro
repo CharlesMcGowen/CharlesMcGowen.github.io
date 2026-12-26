@@ -26,7 +26,7 @@ const fmt = (d: Date) => d.toISOString().slice(0, 10);
         <article>
           <time datetime={fmt(p.data.pubDate)}>{fmt(p.data.pubDate)}</time>
           <h2><a href={withBase(`/blog/${p.id}/`)}>{p.data.title}</a></h2>
-          <p>{p.data.description}</p>
+          <p>{p.data.summary}</p>
           <div>{p.data.tags.map((t) => <span class={`badge ${badgeClass(t)}`}>{t}</span>)}</div>
         </article>
       </li>
