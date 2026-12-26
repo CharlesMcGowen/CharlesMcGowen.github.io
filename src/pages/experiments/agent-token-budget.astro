@@ -1,0 +1,90 @@
+---
+import Base from '../../layouts/Base.astro';
+---
+
+<Base title="Two agents, one token budget" description="Try a simple simulation of simultaneous AI agent requests and atomic token reservations.">
+  <div class="budget-demo">
+    <p class="demo-label">Interactive example · Offline simulation</p>
+    <h1>Two agents, one token budget</h1>
+    <p class="intro">
+      Two workers ask for 600 tokens each. The run has 1,000 left. How can both requests pass?
+      Change either request to see when the answers differ.
+    </p>
+
+    <div class="board">
+      <div class="pair">
+        <div>
+          <label for="req-a"><span>Agent A</span><output id="out-a" for="req-a">600</output></label>
+          <input id="req-a" type="range" min="100" max="1000" step="50" value="600" />
+        </div>
+        <div>
+          <label for="req-b"><span>Agent B</span><output id="out-b" for="req-b">600</output></label>
+          <input id="req-b" type="range" min="100" max="1000" step="50" value="600" />
+        </div>
+      </div>
+      <div class="presets">
+        <button type="button" data-pair="600,600">Reset to 600 + 600</button>
+        <button type="button" data-pair="600,400">Try an exact fit</button>
+        <button type="button" data-pair="900,950">Try two large requests</button>
+      </div>
+    </div>
+
+    <noscript>The initial example shows two 600-token requests. Enable JavaScript to try other amounts.</noscript>
+
+    <div class="cases" aria-live="polite" aria-atomic="true">
+      <section>
+        <div class="result-row"><h2>Each checks the same balance</h2><strong class="total over" id="naive-total">1,200 approved · 200 over</strong></div>
+        <div class="track" aria-hidden="true"><span id="naive-a" class="part" style="width: 30%"></span><span id="naive-b" class="part" style="width: 30%"></span></div>
+        <div class="axis" aria-hidden="true"><span>0</span><strong>1,000 limit</strong><span>2,000</span></div>
+        <p id="naive-text">A and B both read 1,000 before either records a reservation. Each request fits on its own, but together they exceed the budget.</p>
+      </section>
+      <section>
+        <div class="result-row"><h2>Each checks and reserves in one step</h2><strong class="total" id="held-total">600 reserved · 400 left</strong></div>
+        <div class="track" aria-hidden="true"><span id="held-a" class="part" style="width: 30%"></span><span id="held-b" class="part" hidden></span></div>
+        <div class="axis" aria-hidden="true"><span>0</span><strong>1,000 limit</strong><span>2,000</span></div>
+        <p id="held-text">A reserves 600 first. B sees 400 remaining and cannot reserve 600. B has to wait or request less.</p>
+      </section>
+    </div>
+
+    <p class="conclusion"><strong>The fix in Python</strong> is to check the remaining budget and record the reservation in the same SQLite write transaction. Commit before launching a worker. After it finishes, reconcile the reservation with actual use.</p>
+    <p class="note">This example assumes A gets the first reservation and each request must fit in full. It models approvals. Limiting actual spending also requires controlling provider usage and accounting for retries and failures.</p>
+    <p class="related"><a href="/blog/parallel-ai-agent-token-budget-python/">Read the full article and run the Python test</a> · <a href="https://github.com/CharlesMcGowen/agent-budget-gate">View the implementation</a></p>
+  </div>
+  <script is:inline defer src="/experiments/agent-token-budget.js"></script>
+</Base>
+
+<style>
+  .budget-demo { max-width: 860px; margin: 0 auto; }
+  .demo-label { color: var(--accent); font: 700 .75rem/1.3 ui-monospace, monospace; letter-spacing: .1em; text-transform: uppercase; }
+  .budget-demo h1 { font-size: clamp(2.2rem, 5vw, 3.4rem); letter-spacing: -.035em; line-height: 1.08; }
+  .intro { color: var(--muted); font-size: 1.05rem; max-width: 70ch; margin: 1rem 0 1.4rem; }
+  .board { border: 1px solid var(--border); background: var(--bg-card); border-radius: 14px; padding: clamp(1rem, 3vw, 1.5rem); }
+  .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(1rem, 5vw, 3rem); }
+  .pair label { display: flex; justify-content: space-between; gap: .7rem; font-weight: 700; color: var(--link); }
+  .pair > div:nth-child(2) label { color: var(--accent); }
+  .pair output { font: 700 1.18rem ui-monospace, monospace; }
+  .pair input { display: block; width: 100%; min-height: 25px; margin: .6rem 0 0; accent-color: #77dfcb; cursor: pointer; }
+  .pair > div:nth-child(2) input { accent-color: var(--accent); }
+  .presets { display: flex; gap: .55rem; flex-wrap: wrap; margin-top: 1rem; }
+  .presets button { border: 1px solid #658681; border-radius: 8px; background: transparent; color: var(--text); font: inherit; font-size: .82rem; padding: .45rem .7rem; cursor: pointer; }
+  .presets button:hover { background: #245153; }
+  .budget-demo :is(button, input, a):focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+  .cases { display: grid; gap: 1.3rem; margin-top: 1.6rem; }
+  .result-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .4rem 1rem; }
+  .result-row h2 { margin: 0; font-size: 1.35rem; }
+  .total { font: 700 .86rem/1.3 ui-monospace, monospace; color: var(--link); }
+  .total.over { color: #ffab9a; }
+  .track { display: flex; position: relative; height: 24px; margin: 1rem 0 .55rem; border-radius: 5px; background: #204448; }
+  .track::after { content: ""; position: absolute; left: 50%; top: -5px; bottom: -5px; width: 2px; background: var(--text); box-shadow: 0 0 0 1px #071c20; }
+  .part { display: block; height: 100%; }
+  .part:first-child { background: #77dfcb; border-radius: 5px 0 0 5px; }
+  .part:nth-child(2) { border-left: 2px solid #123538; border-radius: 0 5px 5px 0; background: repeating-linear-gradient(120deg, #ffd078 0 7px, #eeb253 7px 9px); }
+  .part[hidden] { display: none; }
+  .axis { display: flex; justify-content: space-between; position: relative; font: .71rem ui-monospace, monospace; color: var(--muted); }
+  .axis strong { position: absolute; left: 50%; transform: translateX(-50%); white-space: nowrap; color: var(--text); }
+  .cases p, .note { color: var(--muted); font-size: .92rem; }
+  .conclusion { margin-top: 1.4rem; padding-left: 1rem; border-left: 3px solid var(--accent); }
+  .note { margin-top: 1rem; }
+  .related { border-top: 1px solid var(--border); margin-top: 1.5rem; padding-top: 1rem; font-size: .92rem; }
+  @media (max-width: 560px) { .pair { grid-template-columns: 1fr; gap: .8rem; } .result-row h2 { font-size: 1.2rem; } }
+</style>

@@ -34,6 +34,8 @@ First, `SharingPolicy` rejects `artifact_kind == "log_da"` and any handoff over 
 
 Third, it reserves `estimated_tokens` against `mission_cap_tokens` and `per_sphere_cap_tokens` in `budget_reservations` before allowing the spawn. On exit, `settle()` records `actual_tokens` and refunds unused capacity; on failure or cancel, the whole reservation drops. Fourth, `try_cut` hashes `(mission_id, task_kind, canonical_inputs)` with RFC 8785 SHA-256 and drops duplicate spawns without touching the budget.
 
+For a runnable comparison of parallel reservations and stale balance checks, see [how to share a token budget between AI agents in Python](/blog/parallel-ai-agent-token-budget-python/).
+
 ```python
 from pathlib import Path
 from swarm_console.spawn_admission import SpawnAdmissionGate
